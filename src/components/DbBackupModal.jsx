@@ -3,6 +3,7 @@ import { X, Download, RotateCcw, Copy, Check, Database, RefreshCw } from 'lucide
 import { api } from '../api/client';
 
 const LIVE_POLL_INTERVAL_MS = 5000;
+const SHOW_DEV_DEMO_RESET = import.meta.env.DEV;
 
 export default function DbBackupModal({
   isOpen,
@@ -158,14 +159,16 @@ export default function DbBackupModal({
               Refresh
             </button>
 
-            <button
-              onClick={handleReset}
-              disabled={resetting}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 ml-auto cursor-pointer disabled:opacity-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {resetting ? 'Resetting...' : 'Reset Demo Hierarchy'}
-            </button>
+            {SHOW_DEV_DEMO_RESET && (
+              <button
+                onClick={handleReset}
+                disabled={resetting}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 ml-auto cursor-pointer disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {resetting ? 'Resetting...' : 'Reset Demo Hierarchy'}
+              </button>
+            )}
           </div>
 
           {error && (

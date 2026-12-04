@@ -58,9 +58,12 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+const IS_PRODUCTION =
+  process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
+
 // Public Demo Account List (dev-only quick login helper; disabled in production)
 app.get('/api/auth/demo-accounts', async (_req, res, next) => {
-  if (process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT) {
+  if (IS_PRODUCTION) {
     return res.status(404).json({ error: 'Not found' });
   }
   try {
@@ -311,8 +314,11 @@ app.get('/api/workspace/export', requireAuth, requireRole('admin'), async (_req,
   }
 });
 
-// Reset to Demo Hierarchy (Admin only)
+// Reset to Demo Hierarchy (Admin dev-only; disabled in production)
 app.post('/api/workspace/reset', requireAuth, requireRole('admin'), async (_req, res, next) => {
+  if (IS_PRODUCTION) {
+    return res.status(404).json({ error: 'Not found' });
+  }
   try {
     await seedDatabase({ force: true });
     const adminDoc = await User.findOne({ username: 'admin' });
