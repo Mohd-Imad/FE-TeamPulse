@@ -1,33 +1,65 @@
-import React, { useState } from 'react';
-import { X, Download, RotateCcw, Copy, Check, Database } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { X, Download, RotateCcw, Copy, Check, Database, RefreshCw } from 'lucide-react';
 import { api } from '../api/client';
 
-export default function DbBackupModal({ isOpen, workspace, onClose, onResetWorkspace }) {
+const LIVE_POLL_INTERVAL_MS = 5000;
+
+export default function DbBackupModal({
+  isOpen,
+  currentUser,
+  workspace,
+  onClose,
+  onResetWorkspace,
+}) {
+  const [liveData, setLiveData] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState('');
+  const requestSeqRef = useRef(0);
 
-  if (!isOpen) return null;
+  const isAdmin = currentUser?.role === 'admin';
 
-  const summaryPayload = {
-    meta: workspace?.meta,
-    counts: {
-      users: workspace?.users?.length || 0,
-      companies: workspace?.companies?.length || 0,
-      projects: workspace?.projects?.length || 0,
-      categories: workspace?.categories?.length || 0,
-      tasks: workspace?.tasks?.length || 0,
-      history: workspace?.history?.length || 0,
-    },
-    categories: workspace?.categories || [],
-    companies: workspace?.companies || [],
-    projects: workspace?.projects || [],
-    tasks: workspace?.tasks || [],
-  };
+  const fetchLiveInspector = useCallback(async ({ silent = false } = {}) => {
+    if (!isAdmin || !isOpen) return;
+    const reqId = ++requestSeqRef.current;
+    if (!silent) setLoading(true);
+    try {
+      const data = await api.getWorkspaceInspector();
+      if (reqId !== requestSeqRef.current) return;
+      setLiveData(data);
+      setError('');
+    } catch (err) {
+      if (reqId !== requestSeqRef.current) return;
+      setError(err.message || 'Failed to load live workspace data.');
+    } finally {
+      if (reqId === requestSeqRef.current && !silent) setLoading(false);
+    }
+  }, [isAdmin, isOpen]);
 
-  const formattedJson = JSON.stringify(summaryPayload, null, 2);
+  useEffect(() => {
+    if (!isOpen || !isAdmin) {
+      requestSeqRef.current += 1;
+      setLiveData(null);
+      setError('');
+      setLoading(false);
+      return undefined;
+    }
+
+    fetchLiveInspector();
+    const timer = setInterval(() => {
+      fetchLiveInspector({ silent: true });
+    }, LIVE_POLL_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  }, [isOpen, isAdmin, fetchLiveInspector]);
+
+  if (!isOpen || !isAdmin) return null;
+
+  const formattedJson = liveData ? JSON.stringify(liveData, null, 2) : '';
 
   function handleCopy() {
+    if (!formattedJson) return;
     navigator.clipboard.writeText(formattedJson);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -40,7 +72,7 @@ export default function DbBackupModal({ isOpen, workspace, onClose, onResetWorks
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'fe-teampulse-workspace-export.json';
+      a.download = 'fe-teampulse-mongodb-export.json';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -61,6 +93,8 @@ export default function DbBackupModal({ isOpen, workspace, onClose, onResetWorks
     }
   }
 
+  const dbName = liveData?.meta?.database || workspace?.meta?.database || 'teampulse';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
@@ -71,11 +105,20 @@ export default function DbBackupModal({ isOpen, workspace, onClose, onResetWorks
               <Database className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                Workspace Data Inspector
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  Workspace Data Inspector
+                </h2>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live • Admin Only
+                </span>
+              </div>
               <p className="text-xs text-slate-400">
-                Workspace: <code>{workspace?.meta?.database || 'teampulse'}</code>
+                Workspace: <code>{dbName}</code>
+                {liveData?.meta?.updatedAt && (
+                  <> • Synced {new Date(liveData.meta.updatedAt).toLocaleTimeString()}</>
+                )}
               </p>
             </div>
           </div>
@@ -99,10 +142,20 @@ export default function DbBackupModal({ isOpen, workspace, onClose, onResetWorks
 
             <button
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+              disabled={!formattedJson}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer disabled:opacity-50"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied!' : 'Copy JSON'}
+            </button>
+
+            <button
+              onClick={() => fetchLiveInspector()}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
             </button>
 
             <button
@@ -122,7 +175,7 @@ export default function DbBackupModal({ isOpen, workspace, onClose, onResetWorks
           )}
 
           <pre className="rounded-xl bg-slate-950 text-slate-200 p-4 text-[11px] leading-relaxed overflow-auto max-h-96 border border-slate-800">
-            {formattedJson}
+            {loading && !liveData ? 'Loading live database snapshot...' : formattedJson}
           </pre>
         </div>
       </div>

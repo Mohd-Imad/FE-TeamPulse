@@ -53,6 +53,7 @@ export const api = {
     }),
 
   getWorkspace: () => request('/workspace'),
+  getWorkspaceInspector: () => request('/workspace/inspector'),
   resetWorkspace: () =>
     request('/workspace/reset', {
       method: 'POST',

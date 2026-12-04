@@ -240,29 +240,68 @@ app.get('/api/workspace', requireAuth, async (req, res, next) => {
   }
 });
 
+async function buildAdminWorkspaceSnapshot() {
+  const [users, companies, categories, projects, tasks, history, historyTotal] = await Promise.all([
+    User.find({}).sort({ createdAt: 1 }),
+    Company.find({}).sort({ createdAt: 1 }),
+    Category.find({}).sort({ createdAt: 1 }),
+    Project.find({}).sort({ createdAt: 1 }),
+    Task.find({}).sort({ createdAt: -1 }),
+    HistoryLog.find({}).sort({ timestamp: -1 }).limit(500),
+    HistoryLog.countDocuments(),
+  ]);
+  const now = new Date().toISOString();
+  return {
+    meta: {
+      appName: 'FE TeamPulse',
+      stack: 'MERN',
+      database: mongoose.connection.name || 'teampulse',
+      updatedAt: now,
+    },
+    counts: {
+      users: users.length,
+      companies: companies.length,
+      projects: projects.length,
+      categories: categories.length,
+      tasks: tasks.length,
+      history: historyTotal,
+    },
+    users: users.map((d) => d.toJSON()),
+    categories: categories.map((d) => d.toJSON()),
+    companies: companies.map((d) => d.toJSON()),
+    projects: projects.map((d) => d.toJSON()),
+    tasks: tasks.map((d) => d.toJSON()),
+    history: history.map((d) => d.toJSON()),
+  };
+}
+
+// Live Workspace Inspector Snapshot (Admin only)
+app.get('/api/workspace/inspector', requireAuth, requireRole('admin'), async (_req, res, next) => {
+  try {
+    const payload = await buildAdminWorkspaceSnapshot();
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Export MongoDB Snapshot (Admin only)
 app.get('/api/workspace/export', requireAuth, requireRole('admin'), async (_req, res, next) => {
   try {
-    const [users, companies, categories, projects, tasks, history] = await Promise.all([
-      User.find({}).sort({ createdAt: 1 }),
-      Company.find({}).sort({ createdAt: 1 }),
-      Category.find({}).sort({ createdAt: 1 }),
-      Project.find({}).sort({ createdAt: 1 }),
-      Task.find({}).sort({ createdAt: -1 }),
-      HistoryLog.find({}).sort({ timestamp: -1 }).limit(500),
-    ]);
+    const snapshot = await buildAdminWorkspaceSnapshot();
     const payload = {
       meta: {
-        appName: 'FE TeamPulse',
-        stack: 'MERN',
-        exportedAt: new Date().toISOString(),
+        appName: snapshot.meta.appName,
+        stack: snapshot.meta.stack,
+        database: snapshot.meta.database,
+        exportedAt: snapshot.meta.updatedAt,
       },
-      users: users.map((d) => d.toJSON()),
-      categories: categories.map((d) => d.toJSON()),
-      companies: companies.map((d) => d.toJSON()),
-      projects: projects.map((d) => d.toJSON()),
-      tasks: tasks.map((d) => d.toJSON()),
-      history: history.map((d) => d.toJSON()),
+      users: snapshot.users,
+      categories: snapshot.categories,
+      companies: snapshot.companies,
+      projects: snapshot.projects,
+      tasks: snapshot.tasks,
+      history: snapshot.history,
     };
     res.setHeader('Content-Disposition', 'attachment; filename="fe-teampulse-mongodb-export.json"');
     res.setHeader('Content-Type', 'application/json');

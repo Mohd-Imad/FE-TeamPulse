@@ -501,12 +501,15 @@ export default function App() {
         onSave={handleSaveTask}
       />
 
-      <DbBackupModal
-        isOpen={dbModalOpen}
-        workspace={workspace}
-        onClose={() => setDbModalOpen(false)}
-        onResetWorkspace={handleResetWorkspace}
-      />
+      {currentUser?.role === 'admin' && (
+        <DbBackupModal
+          isOpen={dbModalOpen}
+          currentUser={currentUser}
+          workspace={workspace}
+          onClose={() => setDbModalOpen(false)}
+          onResetWorkspace={handleResetWorkspace}
+        />
+      )}
 
       <PasswordModal
         isOpen={passwordModalOpen}
