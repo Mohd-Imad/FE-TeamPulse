@@ -3,6 +3,8 @@ import { Lock, User, LogIn, ShieldCheck, Sun, Moon, ArrowRight } from 'lucide-re
 import { api } from '../api/client';
 import { ROLE_META, getInitials } from '../utils/constants';
 
+const SHOW_DEV_QUICK_LOGIN = import.meta.env.DEV;
+
 export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -11,6 +13,7 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
   const [demoAccounts, setDemoAccounts] = useState([]);
 
   useEffect(() => {
+    if (!SHOW_DEV_QUICK_LOGIN) return;
     api
       .getDemoAccounts()
       .then((list) => setDemoAccounts(Array.isArray(list) ? list : []))
@@ -53,9 +56,19 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
         {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-500" />}
       </button>
 
-      <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div
+        className={
+          SHOW_DEV_QUICK_LOGIN
+            ? 'max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch'
+            : 'max-w-md w-full mx-auto'
+        }
+      >
         {/* Left: Brand & Sign In Card */}
-        <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col justify-between">
+        <div
+          className={`${
+            SHOW_DEV_QUICK_LOGIN ? 'lg:col-span-5 ' : ''
+          }rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col justify-between`}
+        >
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <img
@@ -100,7 +113,7 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="e.g., admin, sarah, alex, rohan"
+                    placeholder={SHOW_DEV_QUICK_LOGIN ? 'e.g., admin, sarah, alex, rohan' : 'Enter username or email'}
                     className="ui-input pl-10"
                   />
                 </div>
@@ -140,7 +153,8 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
           </div>
         </div>
 
-        {/* Right: Hierarchy Quick-Switch Demo Panel */}
+        {/* Right: Hierarchy Quick-Switch Demo Panel (local dev only) */}
+        {SHOW_DEV_QUICK_LOGIN && (
         <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
@@ -216,6 +230,7 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
             })}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

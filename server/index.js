@@ -58,8 +58,11 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Public Demo Account List (names/roles/usernames only — no secrets) for quick login helper
+// Public Demo Account List (dev-only quick login helper; disabled in production)
 app.get('/api/auth/demo-accounts', async (_req, res, next) => {
+  if (process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT) {
+    return res.status(404).json({ error: 'Not found' });
+  }
   try {
     const users = await User.find({ isActive: true }).sort({ createdAt: 1 });
     res.json(
