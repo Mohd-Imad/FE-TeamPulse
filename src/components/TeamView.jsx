@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ROLE_META, COLOR_PALETTE, getInitials } from '../utils/constants';
 import SelectDropdown from './SelectDropdown';
+import PasswordInput from './PasswordInput';
 
 const EMPTY_FORM = {
   name: '',
@@ -572,8 +573,7 @@ export default function TeamView({
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                     {editingUser ? 'Reset Password (optional)' : 'Initial Password *'}
                   </label>
-                  <input
-                    type="password"
+                  <PasswordInput
                     required={!editingUser}
                     placeholder={editingUser ? 'Leave blank to keep current' : 'Min 6 characters'}
                     value={form.password}

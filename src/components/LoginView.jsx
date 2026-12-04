@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Lock, User, LogIn, ShieldCheck, Sun, Moon, ArrowRight } from 'lucide-react';
 import { api } from '../api/client';
 import { ROLE_META, getInitials } from '../utils/constants';
+import PasswordInput from './PasswordInput';
 
 const SHOW_DEV_QUICK_LOGIN = import.meta.env.DEV;
 
@@ -123,17 +124,14 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                   Password
                 </label>
-                <div className="relative">
-                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="ui-input pl-10"
-                  />
-                </div>
+                <PasswordInput
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="ui-input pl-10"
+                  leftIcon={<Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />}
+                />
               </div>
 
               <button

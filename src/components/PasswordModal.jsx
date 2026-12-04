@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, KeyRound } from 'lucide-react';
 import { api } from '../api/client';
+import PasswordInput from './PasswordInput';
 
 export default function PasswordModal({ isOpen, onClose, onSuccess }) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -67,8 +68,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               Current Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -80,8 +80,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               New Password (min 6 chars)
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -93,8 +92,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               Confirm New Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
