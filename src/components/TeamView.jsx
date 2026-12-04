@@ -155,10 +155,19 @@ export default function TeamView({
     return roots;
   }, [users]);
 
-  function openAddModal() {
+  function resetMemberForm() {
     setEditingUser(null);
     setForm({ ...EMPTY_FORM, managerId: currentUser?.id || '' });
     setError('');
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    resetMemberForm();
+  }
+
+  function openAddModal() {
+    resetMemberForm();
     setShowModal(true);
   }
 
@@ -202,7 +211,7 @@ export default function TeamView({
       } else {
         await onCreateUser(payload);
       }
-      setShowModal(false);
+      closeModal();
     } catch (err) {
       setError(err.message || 'Failed to save team member.');
     } finally {
@@ -508,21 +517,27 @@ export default function TeamView({
       {/* Add / Edit Member Modal (Admin) */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={closeModal} />
           <div className="relative z-10 w-full max-w-xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 shrink-0">
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                 {editingUser ? `Edit ${editingUser.name}` : 'Add Team Member'}
               </h2>
               <button
-                onClick={() => setShowModal(false)}
+                type="button"
+                onClick={closeModal}
                 className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
+            <form
+              key={editingUser ? editingUser.id : 'new-member'}
+              onSubmit={handleSubmit}
+              autoComplete="off"
+              className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0"
+            >
               {error && (
                 <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-900 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">
                   {error}
@@ -536,6 +551,8 @@ export default function TeamView({
                   </label>
                   <input
                     type="text"
+                    name="member_full_name"
+                    autoComplete="off"
                     required
                     value={form.name}
                     onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
@@ -548,6 +565,8 @@ export default function TeamView({
                   </label>
                   <input
                     type="text"
+                    name="member_username"
+                    autoComplete="off"
                     required
                     value={form.username}
                     onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
@@ -563,6 +582,8 @@ export default function TeamView({
                   </label>
                   <input
                     type="email"
+                    name="member_email"
+                    autoComplete="off"
                     required
                     value={form.email}
                     onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
@@ -574,6 +595,8 @@ export default function TeamView({
                     {editingUser ? 'Reset Password (optional)' : 'Initial Password *'}
                   </label>
                   <PasswordInput
+                    name="member_password"
+                    autoComplete="new-password"
                     required={!editingUser}
                     placeholder={editingUser ? 'Leave blank to keep current' : 'Min 6 characters'}
                     value={form.password}
@@ -710,7 +733,7 @@ export default function TeamView({
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={closeModal}
                   className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   Cancel
