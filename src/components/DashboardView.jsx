@@ -123,11 +123,9 @@ export default function DashboardView({
             </span>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {currentUser?.role === 'admin'
+            {currentUser?.role === 'admin' || currentUser?.role === 'team_leader'
               ? 'Organization-wide Company, POC & Project execution across all team members.'
-              : currentUser?.role === 'video_editor'
-              ? 'Your assigned Company & POC video deliverables, priorities, and deadlines.'
-              : `Hierarchy scope: tracking ${teamStats.length} team member${teamStats.length === 1 ? '' : 's'} across Companies & POCs.`}
+              : 'Your assigned Company & POC video deliverables, priorities, and deadlines.'}
           </p>
         </div>
         <div className="flex items-center gap-2.5">

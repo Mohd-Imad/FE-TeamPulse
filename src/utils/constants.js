@@ -56,28 +56,28 @@ export const ROLE_META = {
     level: 4,
     dot: 'bg-indigo-500',
     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
-    description: 'Full access to all companies, projects, team hierarchy & tasks',
+    description: 'Full access to all members, companies, projects & tasks',
   },
   manager: {
     label: 'Manager',
     level: 3,
     dot: 'bg-sky-500',
     badge: 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
-    description: 'Manages Team Leaders, Video Editors & projects in reporting tree',
+    description: 'Views and executes own assigned Company & POC tasks',
   },
   team_leader: {
     label: 'Team Leader',
     level: 2,
     dot: 'bg-violet-500',
     badge: 'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30',
-    description: 'Leads assigned Video Editors, delegates tasks & manages projects',
+    description: 'Full visibility across all members, tasks & projects',
   },
   video_editor: {
     label: 'Video Editor',
     level: 1,
     dot: 'bg-amber-500',
     badge: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
-    description: 'Executes assigned company & POC video tasks and updates progress',
+    description: 'Views and executes own assigned Company & POC tasks',
   },
 };
 

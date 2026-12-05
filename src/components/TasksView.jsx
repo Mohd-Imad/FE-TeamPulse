@@ -81,7 +81,7 @@ export default function TasksView({
     return projects.filter((p) => p.companyId === filters.companyId);
   }, [projects, filters.companyId]);
 
-  const isSupervisor = ['admin', 'manager', 'team_leader'].includes(currentUser?.role);
+  const isSupervisor = ['admin', 'team_leader'].includes(currentUser?.role);
   const today = getTodayStr();
 
   const filteredTasks = useMemo(() => {
@@ -177,10 +177,10 @@ export default function TasksView({
   }
 
   function canDelete(task) {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'manager' || currentUser?.role === 'team_leader') {
+    if (currentUser?.role === 'admin' || currentUser?.role === 'team_leader') {
       return true;
     }
-    return task.createdBy === currentUser?.id;
+    return task.createdBy === currentUser?.id && task.assigneeId === currentUser?.id;
   }
 
   const companyFilterOptions = [

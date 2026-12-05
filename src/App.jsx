@@ -139,23 +139,37 @@ export default function App() {
       .slice(0, 500);
   }
 
+  function canKeepTaskInView(task, user) {
+    if (!task || !user) return false;
+    if (user.role === 'admin' || user.role === 'team_leader') return true;
+    return task.assigneeId === user.id;
+  }
+
   // Task handlers
   async function handleSaveTask(payload) {
     if (taskModalState.task) {
       const updated = await api.updateTask(taskModalState.task.id, payload);
-      setWorkspace((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((t) => (t.id === updated.id ? updated : t)),
-        history: mergeHistoryEntries(prev.history, updated.history),
-      }));
+      setWorkspace((prev) => {
+        const keep = canKeepTaskInView(updated, prev.currentUser);
+        return {
+          ...prev,
+          tasks: keep
+            ? prev.tasks.map((t) => (t.id === updated.id ? updated : t))
+            : prev.tasks.filter((t) => t.id !== updated.id),
+          history: keep ? mergeHistoryEntries(prev.history, updated.history) : prev.history,
+        };
+      });
       showToast('Task updated');
     } else {
       const created = await api.createTask(payload);
-      setWorkspace((prev) => ({
-        ...prev,
-        tasks: [created, ...prev.tasks],
-        history: mergeHistoryEntries(prev.history, created.history),
-      }));
+      setWorkspace((prev) => {
+        const keep = canKeepTaskInView(created, prev.currentUser);
+        return {
+          ...prev,
+          tasks: keep ? [created, ...prev.tasks] : prev.tasks,
+          history: keep ? mergeHistoryEntries(prev.history, created.history) : prev.history,
+        };
+      });
       showToast('Task created');
     }
   }
@@ -177,11 +191,16 @@ export default function App() {
   async function handleUpdateTask(id, updates) {
     try {
       const updated = await api.updateTask(id, updates);
-      setWorkspace((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((t) => (t.id === updated.id ? updated : t)),
-        history: mergeHistoryEntries(prev.history, updated.history),
-      }));
+      setWorkspace((prev) => {
+        const keep = canKeepTaskInView(updated, prev.currentUser);
+        return {
+          ...prev,
+          tasks: keep
+            ? prev.tasks.map((t) => (t.id === updated.id ? updated : t))
+            : prev.tasks.filter((t) => t.id !== updated.id),
+          history: keep ? mergeHistoryEntries(prev.history, updated.history) : prev.history,
+        };
+      });
     } catch (err) {
       showToast(err.message || 'Unable to update task', 'error');
     }

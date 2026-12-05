@@ -7,8 +7,12 @@ export const ROLE_LEVELS = {
   admin: 4,
 };
 
+export function hasWorkspaceWideVisibility(role) {
+  return role === 'admin' || role === 'team_leader';
+}
+
 export function isSupervisorRole(role) {
-  return role === 'admin' || role === 'manager' || role === 'team_leader';
+  return role === 'admin' || role === 'team_leader';
 }
 
 export function getSubordinateIds(users = [], rootUserId) {
@@ -51,13 +55,8 @@ export function wouldCreateCycle(users = [], userId, nextManagerId) {
 export function getVisibleUserIds(users = [], currentUser) {
   if (!currentUser) return new Set();
   const uid = String(currentUser.id || currentUser._id);
-  if (currentUser.role === 'admin') {
+  if (hasWorkspaceWideVisibility(currentUser.role)) {
     return new Set(users.map((u) => String(u.id || u._id)));
-  }
-  if (currentUser.role === 'manager' || currentUser.role === 'team_leader') {
-    const subs = getSubordinateIds(users, uid);
-    subs.add(uid);
-    return subs;
   }
   return new Set([uid]);
 }
@@ -65,7 +64,7 @@ export function getVisibleUserIds(users = [], currentUser) {
 export function getAssignableUserIds(users = [], currentUser) {
   if (!currentUser) return new Set();
   const activeUsers = users.filter((u) => u.isActive !== false);
-  const canAssignAdmin = currentUser.role === 'admin' || currentUser.role === 'manager';
+  const canAssignAdmin = hasWorkspaceWideVisibility(currentUser.role);
 
   return new Set(
     activeUsers
@@ -76,7 +75,7 @@ export function getAssignableUserIds(users = [], currentUser) {
 
 export function getVisibleCompanyIds(companies = [], currentUser, context = {}) {
   if (!currentUser) return new Set();
-  if (currentUser.role === 'admin') {
+  if (hasWorkspaceWideVisibility(currentUser.role)) {
     return new Set(companies.map((c) => String(c.id || c._id)));
   }
 
@@ -87,23 +86,15 @@ export function getVisibleCompanyIds(companies = [], currentUser, context = {}) 
     return new Set(scoped);
   }
 
-  // No explicit companyIds assigned -> scope strictly to companies from
-  // tasks/projects belonging to the user (and their reporting tree if supervisor).
-  const { visibleUserIds, users = [], tasks = [], projects = [] } = context;
-  const userSet = visibleUserIds || getVisibleUserIds(users, currentUser);
+  // Non-admin/non-team-leader users only see companies tied to tasks assigned to them.
+  const uid = String(currentUser.id || currentUser._id);
+  const { tasks = [] } = context;
   const derived = new Set();
 
   tasks.forEach((t) => {
     if (!t.companyId) return;
-    if (userSet.has(String(t.assigneeId || '')) || userSet.has(String(t.createdBy || ''))) {
+    if (String(t.assigneeId || '') === uid) {
       derived.add(String(t.companyId));
-    }
-  });
-
-  projects.forEach((p) => {
-    if (!p.companyId) return;
-    if (userSet.has(String(p.leadId || '')) || userSet.has(String(p.createdBy || ''))) {
-      derived.add(String(p.companyId));
     }
   });
 
@@ -112,18 +103,16 @@ export function getVisibleCompanyIds(companies = [], currentUser, context = {}) 
 
 export function canAccessCompany(companyId, currentUser, visibleCompanyIds) {
   if (!companyId) return true;
-  if (currentUser.role === 'admin') return true;
+  if (hasWorkspaceWideVisibility(currentUser?.role)) return true;
   return visibleCompanyIds.has(String(companyId));
 }
 
-export function canViewTask(task, currentUser, visibleUserIds, visibleCompanyIds) {
+export function canViewTask(task, currentUser, _visibleUserIds, visibleCompanyIds) {
   if (!currentUser || !task) return false;
-  if (currentUser.role === 'admin') return true;
+  if (hasWorkspaceWideVisibility(currentUser.role)) return true;
 
-  const assigneeId = String(task.assigneeId || '');
-  const createdBy = String(task.createdBy || '');
-  const userInScope = visibleUserIds.has(assigneeId) || visibleUserIds.has(createdBy);
-  if (!userInScope) return false;
+  const uid = String(currentUser.id || currentUser._id);
+  if (String(task.assigneeId || '') !== uid) return false;
 
   if (task.companyId && !visibleCompanyIds.has(String(task.companyId))) {
     return false;
@@ -131,27 +120,22 @@ export function canViewTask(task, currentUser, visibleUserIds, visibleCompanyIds
   return true;
 }
 
-export function canEditTask(task, currentUser, visibleUserIds, visibleCompanyIds) {
+export function canEditTask(task, currentUser, _visibleUserIds, visibleCompanyIds) {
   if (!currentUser || !task) return false;
-  if (currentUser.role === 'admin') return true;
+  if (hasWorkspaceWideVisibility(currentUser.role)) return true;
 
   const uid = String(currentUser.id || currentUser._id);
-  const assigneeId = String(task.assigneeId || '');
-  const createdBy = String(task.createdBy || '');
+  if (String(task.assigneeId || '') !== uid) return false;
 
   if (task.companyId && !visibleCompanyIds.has(String(task.companyId))) {
     return false;
   }
-
-  if (currentUser.role === 'manager' || currentUser.role === 'team_leader') {
-    return visibleUserIds.has(assigneeId) || visibleUserIds.has(createdBy);
-  }
-  return assigneeId === uid || createdBy === uid;
+  return true;
 }
 
-export function canDeleteTask(task, currentUser, visibleUserIds, visibleCompanyIds) {
+export function canDeleteTask(task, currentUser, _visibleUserIds, visibleCompanyIds) {
   if (!currentUser || !task) return false;
-  if (currentUser.role === 'admin') return true;
+  if (hasWorkspaceWideVisibility(currentUser.role)) return true;
 
   const uid = String(currentUser.id || currentUser._id);
   const assigneeId = String(task.assigneeId || '');
@@ -160,9 +144,5 @@ export function canDeleteTask(task, currentUser, visibleUserIds, visibleCompanyI
   if (task.companyId && !visibleCompanyIds.has(String(task.companyId))) {
     return false;
   }
-
-  if (currentUser.role === 'manager' || currentUser.role === 'team_leader') {
-    return visibleUserIds.has(assigneeId) || visibleUserIds.has(createdBy);
-  }
-  return createdBy === uid;
+  return createdBy === uid && assigneeId === uid;
 }

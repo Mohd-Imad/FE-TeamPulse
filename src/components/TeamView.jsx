@@ -30,9 +30,10 @@ const EMPTY_FORM = {
   companyIds: [],
 };
 
-function HierarchyNode({ node, depth = 0, tasksByUser, currentUserId }) {
+function HierarchyNode({ node, depth = 0, tasksByUser, currentUserId, visibleSet }) {
   const roleMeta = ROLE_META[node.role] || ROLE_META.video_editor;
   const stats = tasksByUser[node.id] || { open: 0, done: 0 };
+  const canSeeCounts = visibleSet?.has(node.id);
 
   return (
     <div className={depth > 0 ? 'ml-5 sm:ml-7 pl-4 border-l-2 border-slate-200 dark:border-slate-800 space-y-2.5' : 'space-y-2.5'}>
@@ -80,14 +81,16 @@ function HierarchyNode({ node, depth = 0, tasksByUser, currentUserId }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] shrink-0">
-          <span className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200">
-            {stats.open} open
-          </span>
-          <span className="rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2.5 py-1 font-semibold">
-            {stats.done} done
-          </span>
-        </div>
+        {canSeeCounts && (
+          <div className="flex items-center gap-2 text-[11px] shrink-0">
+            <span className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200">
+              {stats.open} open
+            </span>
+            <span className="rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2.5 py-1 font-semibold">
+              {stats.done} done
+            </span>
+          </div>
+        )}
       </div>
 
       {node.children.length > 0 && (
@@ -99,6 +102,7 @@ function HierarchyNode({ node, depth = 0, tasksByUser, currentUserId }) {
               depth={depth + 1}
               tasksByUser={tasksByUser}
               currentUserId={currentUserId}
+              visibleSet={visibleSet}
             />
           ))}
         </div>
@@ -119,7 +123,7 @@ export default function TeamView({
   onDeleteUser,
 }) {
   const isAdmin = currentUser?.role === 'admin';
-  const canEditTeamName = ['admin', 'manager', 'team_leader'].includes(currentUser?.role);
+  const canEditTeamName = ['admin', 'team_leader'].includes(currentUser?.role);
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -313,9 +317,9 @@ export default function TeamView({
             </h2>
           </div>
           <span className="text-xs text-slate-400">
-            {isAdmin
+            {isAdmin || currentUser?.role === 'team_leader'
               ? 'Full organization visibility'
-              : `Your active scope: ${visibleSet.size} member${visibleSet.size === 1 ? '' : 's'}`}
+              : 'Your assigned tasks only'}
           </span>
         </div>
 
@@ -326,6 +330,7 @@ export default function TeamView({
               node={root}
               tasksByUser={tasksByUser}
               currentUserId={currentUser?.id}
+              visibleSet={visibleSet}
             />
           ))}
         </div>

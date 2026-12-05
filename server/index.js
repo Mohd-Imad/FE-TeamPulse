@@ -18,6 +18,7 @@ import { HistoryLog } from './models/HistoryLog.js';
 import { requireAuth, requireRole, signToken } from './middleware/auth.js';
 import {
   VALID_ROLES,
+  hasWorkspaceWideVisibility,
   getSubordinateIds,
   getVisibleUserIds,
   getAssignableUserIds,
@@ -181,13 +182,12 @@ async function buildScopedWorkspace(currentUser) {
   const scopedTasks = allTasks.filter((t) =>
     canViewTask(t, currentUser, visibleUserIds, visibleCompanyIds)
   );
+  const hasFullVisibility = hasWorkspaceWideVisibility(currentUser.role);
   const hasExplicitCompanies = Array.isArray(currentUser.companyIds) && currentUser.companyIds.length > 0;
   const scopedProjects = allProjects.filter((p) => {
     if (!visibleCompanyIds.has(p.companyId)) return false;
-    if (currentUser.role === 'admin' || hasExplicitCompanies) return true;
-    const inTasks = scopedTasks.some((t) => t.projectId === p.id);
-    const isLeadOrCreator = visibleUserIds.has(p.leadId) || visibleUserIds.has(p.createdBy);
-    return inTasks || isLeadOrCreator;
+    if (hasFullVisibility || hasExplicitCompanies) return true;
+    return scopedTasks.some((t) => t.projectId === p.id);
   });
   const visibleTaskIds = new Set(scopedTasks.map((t) => t.id));
 
@@ -203,11 +203,10 @@ async function buildScopedWorkspace(currentUser) {
     history: historyByTask.get(t.id) || [],
   }));
 
-  // Scope global history to visible tasks or tasks assigned/created by visible users
+  // Scope global history strictly to visible tasks or tasks assigned to current user
   const scopedHistory = allHistory.filter((h) => {
-    if (currentUser.role === 'admin') return true;
-    if (visibleTaskIds.has(h.taskId)) return true;
-    return visibleUserIds.has(h.assigneeId) || visibleUserIds.has(h.actorId);
+    if (hasFullVisibility) return true;
+    return visibleTaskIds.has(h.taskId) || String(h.assigneeId || '') === currentUser.id;
   });
 
   return {
@@ -487,8 +486,8 @@ app.patch('/api/users/:id/team-name', requireAuth, requireRole('admin', 'manager
 
     const allUsers = (await User.find({})).map((u) => u.toJSON());
     const visibleUserIds = getVisibleUserIds(allUsers, req.user);
-    if (req.user.role !== 'admin' && !visibleUserIds.has(String(targetDoc._id))) {
-      return res.status(403).json({ error: 'You can only set team names within your reporting scope.' });
+    if (!hasWorkspaceWideVisibility(req.user.role) && !visibleUserIds.has(String(targetDoc._id))) {
+      return res.status(403).json({ error: 'You can only set team names within your permitted scope.' });
     }
 
     targetDoc.teamName = String(req.body?.teamName || '').trim();
@@ -565,7 +564,7 @@ app.post('/api/tasks', requireAuth, async (req, res, next) => {
       const targetUser = users.find((u) => u.id === requestedAssigneeId);
       const errorMsg =
         targetUser?.role === 'admin' && targetUser.isActive
-          ? 'Only Admins and Managers can assign tasks to an Admin.'
+          ? 'Only Admins and Team Leaders can assign tasks to an Admin.'
           : 'Selected assignee is invalid or inactive.';
       return res.status(403).json({ error: errorMsg });
     }
@@ -690,7 +689,7 @@ app.patch('/api/tasks/:id', requireAuth, async (req, res, next) => {
         const targetUser = users.find((u) => u.id === String(updates.assigneeId));
         const errorMsg =
           targetUser?.role === 'admin' && targetUser.isActive
-            ? 'Only Admins and Managers can assign tasks to an Admin.'
+            ? 'Only Admins and Team Leaders can assign tasks to an Admin.'
             : 'Cannot reassign task to an invalid or inactive user.';
         return res.status(403).json({ error: errorMsg });
       }
