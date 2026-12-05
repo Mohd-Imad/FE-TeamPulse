@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   CalendarCheck2,
   ChevronLeft,
   ChevronRight,
@@ -26,6 +27,8 @@ import PageHeader from './PageHeader';
 import DatePicker from './DatePicker';
 import SelectDropdown from './SelectDropdown';
 import { Avatar } from './JiraIcons';
+
+const REQUIRED_SHIFT_MINUTES = 510; // 8 hours 30 minutes (8h 30m)
 
 function getDaysInMonth(monthStr) {
   const [y, m] = monthStr.split('-').map(Number);
@@ -116,6 +119,8 @@ export default function AttendanceView({
   );
   const [punchMode, setPunchMode] = useState('P');
   const [punchBusy, setPunchBusy] = useState(false);
+  const [earlyPunchWarning, setEarlyPunchWarning] = useState(null);
+  const [earlyPunchNote, setEarlyPunchNote] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
   const [savingKey, setSavingKey] = useState('');
@@ -260,17 +265,35 @@ export default function AttendanceView({
     }
   }
 
-  async function handlePunchOut() {
+  async function executePunchOut(notesOverride) {
     setPunchBusy(true);
     try {
-      const saved = await api.punchOut({ date: todayStr });
+      const payload = { date: todayStr };
+      if (notesOverride !== undefined && String(notesOverride).trim()) {
+        payload.notes = String(notesOverride).trim();
+      }
+      const saved = await api.punchOut(payload);
       syncSavedRecord(saved);
+      setEarlyPunchWarning(null);
+      setEarlyPunchNote('');
       onToast?.(`Punched out at ${formatClockTime(saved.punchOut)} · ${formatDurationMinutes(saved.workedMinutes)}`);
     } catch (err) {
       onToast?.(err.message || 'Unable to punch out', 'error');
     } finally {
       setPunchBusy(false);
     }
+  }
+
+  function handlePunchOut() {
+    const elapsedMinutes = todaySelfRecord?.punchIn
+      ? Math.max(0, Math.floor((Date.now() - new Date(todaySelfRecord.punchIn).getTime()) / 60000))
+      : 0;
+    if (elapsedMinutes < REQUIRED_SHIFT_MINUTES) {
+      setEarlyPunchNote('');
+      setEarlyPunchWarning({ elapsedMinutes });
+      return;
+    }
+    executePunchOut();
   }
 
   async function quickMark(userId, date, code) {
@@ -542,6 +565,9 @@ export default function AttendanceView({
                   </h2>
                   <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                     {liveClockLabel}
+                  </span>
+                  <span className="rounded-full bg-[#18215e]/8 dark:bg-[#5865c4]/20 border border-[#2a3693]/15 dark:border-[#5865c4]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#1e2a78] dark:text-[#b3b9dc] tabular-nums">
+                    Target: 8h 30m
                   </span>
                   {isPunchedIn && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1296,6 +1322,126 @@ export default function AttendanceView({
           </div>
         </div>
       )}
+
+      {/* Early Punch-Out Warning Popup (< 8h 30m worked) */}
+      {earlyPunchWarning && (() => {
+        const liveElapsedMinutes = todaySelfRecord?.punchIn
+          ? Math.max(0, Math.floor((nowMs - new Date(todaySelfRecord.punchIn).getTime()) / 60000))
+          : earlyPunchWarning.elapsedMinutes;
+        const remainingMinutes = Math.max(0, REQUIRED_SHIFT_MINUTES - liveElapsedMinutes);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div
+              className="fixed inset-0 bg-[#0b0f2b]/75 backdrop-blur-md"
+              onClick={() => !punchBusy && setEarlyPunchWarning(null)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="early-punchout-title"
+              className="relative z-10 w-full max-w-md rounded-3xl bg-[var(--surface)] border border-[#d9ddf5] dark:border-[#3a4174] shadow-2xl shadow-[#121944]/40 overflow-hidden animate-fade-up"
+            >
+              <div className="relative bg-[#18215e] text-white px-6 py-5 tread overflow-hidden">
+                <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#d7191f]/25 blur-2xl" />
+                <div className="relative z-10 flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="rounded-2xl bg-[#ffdb2e]/15 border border-[#ffdb2e]/35 p-2.5 text-[#ffdb2e] shrink-0 mt-0.5">
+                      <AlertTriangle className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f7a8ab]">
+                        Early Punch Out Warning
+                      </p>
+                      <h2
+                        id="early-punchout-title"
+                        className="font-display text-lg font-extrabold tracking-tight text-white mt-0.5"
+                      >
+                        8h 30m Shift Not Completed
+                      </h2>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={punchBusy}
+                    onClick={() => setEarlyPunchWarning(null)}
+                    className="rounded-lg p-1 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    aria-label="Close warning"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#2a3693] via-[#d7191f] to-[#2a3693]" />
+              </div>
+
+              <div className="p-6 space-y-4">
+                <p className="text-xs text-[var(--muted)] leading-relaxed">
+                  Your required daily working duration is{' '}
+                  <strong className="text-[var(--ink)]">8 hours 30 minutes</strong>. Punching out now will log
+                  fewer hours than your shift target.
+                </p>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-3 text-center">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                      Worked
+                    </span>
+                    <span className="font-display text-sm font-extrabold text-[var(--ink)] tabular-nums mt-0.5 block">
+                      {formatDurationMinutes(liveElapsedMinutes)}
+                    </span>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-3 text-center">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                      Required
+                    </span>
+                    <span className="font-display text-sm font-extrabold text-[#2a3693] dark:text-[#b3b9dc] tabular-nums mt-0.5 block">
+                      8h 30m
+                    </span>
+                  </div>
+                  <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-center">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                      Short by
+                    </span>
+                    <span className="font-display text-sm font-extrabold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 block">
+                      {formatDurationMinutes(remainingMinutes)}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="ui-label">Reason for Early Punch Out (Optional)</label>
+                  <input
+                    type="text"
+                    value={earlyPunchNote}
+                    onChange={(e) => setEarlyPunchNote(e.target.value)}
+                    placeholder="e.g., Half day approved, doctor appointment..."
+                    className="ui-input"
+                  />
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-[var(--surface-2)] border-t border-[var(--line)] flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={punchBusy}
+                  onClick={() => setEarlyPunchWarning(null)}
+                  className="ui-btn-subtle h-10 px-4 text-xs font-bold"
+                >
+                  Keep Working
+                </button>
+                <button
+                  type="button"
+                  disabled={punchBusy}
+                  onClick={() => executePunchOut(earlyPunchNote)}
+                  className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-[#d7191f] hover:bg-[#b81419] px-4 text-xs font-bold text-white shadow-sm shadow-[#d7191f]/25 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  {punchBusy ? 'Punching Out...' : 'Punch Out Anyway'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 }

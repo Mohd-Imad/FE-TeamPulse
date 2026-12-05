@@ -1140,9 +1140,11 @@ function computeWorkedMinutes(punchIn, punchOut) {
   return diff > 0 ? Math.round(diff / 60000) : 0;
 }
 
+const STANDARD_SHIFT_MINUTES = 510; // 8 hours 30 minutes
+
 function computeAutoOtHours(workedMinutes) {
-  if (workedMinutes <= 480) return 0;
-  return Math.min(24, Math.round(((workedMinutes - 480) / 60) * 100) / 100);
+  if (workedMinutes <= STANDARD_SHIFT_MINUTES) return 0;
+  return Math.min(24, Math.round(((workedMinutes - STANDARD_SHIFT_MINUTES) / 60) * 100) / 100);
 }
 
 function shiftIsoDate(dateStr, deltaDays) {
