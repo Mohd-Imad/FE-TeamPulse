@@ -107,7 +107,12 @@ export default function AttendanceView({
 
   const scopedMembers = useMemo(() => {
     const active = users.filter((u) => u.isActive !== false);
-    const base = canManageAttendance ? active : active.filter((u) => u.id === currentUser?.id);
+    const base =
+      currentUser?.role === 'admin'
+        ? active
+        : currentUser?.role === 'team_leader'
+        ? active.filter((u) => u.role !== 'admin')
+        : active.filter((u) => u.id === currentUser?.id);
     const q = search.trim().toLowerCase();
     if (!q) return base;
     return base.filter(
@@ -116,7 +121,7 @@ export default function AttendanceView({
         (u.username || '').toLowerCase().includes(q) ||
         (u.teamName || '').toLowerCase().includes(q)
     );
-  }, [users, canManageAttendance, currentUser, search]);
+  }, [users, currentUser, search]);
 
   const recordMap = useMemo(() => {
     const map = new Map();

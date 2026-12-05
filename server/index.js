@@ -185,9 +185,16 @@ async function buildScopedWorkspace(currentUser) {
   );
   const hasFullVisibility = hasWorkspaceWideVisibility(currentUser.role);
   const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const adminObjectIds = allUsers
+    .filter((u) => u.role === 'admin')
+    .map((u) => u.id);
   const attendanceFilter = {
     date: { $regex: `^${currentMonthPrefix}-` },
-    ...(hasFullVisibility ? {} : { userId: currentUser.id }),
+    ...(currentUser.role === 'admin'
+      ? {}
+      : currentUser.role === 'team_leader'
+      ? { userId: { $nin: adminObjectIds } }
+      : { userId: currentUser.id }),
   };
   const attendanceDocs = await Attendance.find(attendanceFilter).sort({ date: -1, createdAt: -1 });
   const scopedAttendance = attendanceDocs.map((a) => a.toJSON());
@@ -1134,7 +1141,6 @@ function parseOtHours(raw) {
 
 app.get('/api/attendance', requireAuth, async (req, res, next) => {
   try {
-    const hasFullVisibility = hasWorkspaceWideVisibility(req.user.role);
     const { month, date, userId } = req.query || {};
 
     const query = {};
@@ -1147,10 +1153,23 @@ app.get('/api/attendance', requireAuth, async (req, res, next) => {
       query.date = { $regex: `^${currentMonth}-` };
     }
 
-    if (!hasFullVisibility) {
+    if (req.user.role === 'admin') {
+      if (userId && mongoose.isValidObjectId(String(userId))) {
+        query.userId = String(userId);
+      }
+    } else if (req.user.role === 'team_leader') {
+      const adminUsers = await User.find({ role: 'admin' }, '_id');
+      const adminIds = adminUsers.map((u) => u._id);
+      if (userId && mongoose.isValidObjectId(String(userId))) {
+        if (adminIds.some((id) => String(id) === String(userId))) {
+          return res.json([]);
+        }
+        query.userId = String(userId);
+      } else if (adminIds.length > 0) {
+        query.userId = { $nin: adminIds };
+      }
+    } else {
       query.userId = req.user.id;
-    } else if (userId && mongoose.isValidObjectId(String(userId))) {
-      query.userId = String(userId);
     }
 
     const docs = await Attendance.find(query).sort({ date: -1, createdAt: -1 });
@@ -1178,9 +1197,12 @@ app.put('/api/attendance', requireAuth, requireRole('admin', 'team_leader'), asy
       });
     }
 
-    const userExists = await User.exists({ _id: targetUserId });
-    if (!userExists) {
+    const targetUser = await User.findById(targetUserId, 'role');
+    if (!targetUser) {
       return res.status(404).json({ error: 'Team member not found.' });
+    }
+    if (req.user.role !== 'admin' && targetUser.role === 'admin') {
+      return res.status(403).json({ error: 'Only Admins can manage an Admin\'s attendance.' });
     }
 
     const saved = await Attendance.findOneAndUpdate(
@@ -1209,6 +1231,13 @@ app.delete('/api/attendance/:id', requireAuth, requireRole('admin', 'team_leader
     }
     const doc = await Attendance.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Attendance record not found.' });
+
+    if (req.user.role !== 'admin') {
+      const targetUser = await User.findById(doc.userId, 'role');
+      if (targetUser?.role === 'admin') {
+        return res.status(403).json({ error: 'Only Admins can manage an Admin\'s attendance.' });
+      }
+    }
 
     await Attendance.deleteOne({ _id: doc._id });
     res.json({ deleted: req.params.id });
