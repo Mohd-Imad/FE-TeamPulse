@@ -1157,6 +1157,109 @@ function computeAutoOtHours(workedMinutes) {
   return Math.min(24, Math.round(((workedMinutes - 480) / 60) * 100) / 100);
 }
 
+function shiftIsoDate(dateStr, deltaDays) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function getPreviousWorkday(todayStr) {
+  const [y, m, d] = todayStr.split('-').map(Number);
+  const yesterday = new Date(Date.UTC(y, m - 1, d - 1));
+  if (yesterday.getUTCDay() === 0) {
+    // Skip Sunday; check Saturday instead
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  }
+  return yesterday.toISOString().slice(0, 10);
+}
+
+async function findPendingMissedAttendance(user, todayStr) {
+  const lookbackStart = shiftIsoDate(todayStr, -7);
+  const createdDateStr = user.createdAt
+    ? new Date(user.createdAt).toISOString().slice(0, 10)
+    : todayStr;
+
+  const recentDocs = await Attendance.find({
+    userId: user.id,
+    date: { $gte: lookbackStart, $lt: todayStr },
+  }).sort({ date: -1 });
+
+  // 1. Any recent past day where the user punched in but never punched out
+  const unclosed = recentDocs.find((doc) => doc.punchIn && !doc.punchOut);
+  if (unclosed) {
+    return {
+      date: unclosed.date,
+      reason: 'missing_punch_out',
+      punchIn: unclosed.punchIn.toISOString(),
+    };
+  }
+
+  // 2. Previous workday has no attendance record at all (and account existed by then)
+  const prevWorkday = getPreviousWorkday(todayStr);
+  if (prevWorkday >= createdDateStr) {
+    const hasPrevRecord = recentDocs.some((doc) => doc.date === prevWorkday);
+    if (!hasPrevRecord) {
+      return {
+        date: prevWorkday,
+        reason: 'missing_punch_in',
+        punchIn: null,
+      };
+    }
+  }
+
+  return null;
+}
+
+app.get('/api/attendance/pending', requireAuth, async (req, res, next) => {
+  try {
+    const rawToday = String(req.query?.today || '');
+    const todayStr = ATTENDANCE_DATE_RE.test(rawToday) ? rawToday : offsetDate(0);
+    const pending = await findPendingMissedAttendance(req.user, todayStr);
+    res.json({ pending });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/attendance/resolve-missed', requireAuth, async (req, res, next) => {
+  try {
+    const { date, code, notes = '', today } = req.body || {};
+    const todayStr = ATTENDANCE_DATE_RE.test(String(today || '')) ? String(today) : offsetDate(0);
+
+    if (!date || !ATTENDANCE_DATE_RE.test(String(date))) {
+      return res.status(400).json({ error: 'Valid date (YYYY-MM-DD) is required.' });
+    }
+    if (String(date) >= todayStr) {
+      return res.status(400).json({ error: 'Only past missed attendance dates can be resolved here.' });
+    }
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!['CL', 'SL'].includes(cleanCode)) {
+      return res.status(400).json({ error: 'Please select CL (Casual Leave) or SL (Sick Leave).' });
+    }
+
+    const saved = await Attendance.findOneAndUpdate(
+      { userId: req.user.id, date: String(date) },
+      {
+        $set: {
+          code: cleanCode,
+          punchIn: null,
+          punchOut: null,
+          workedMinutes: 0,
+          otHours: 0,
+          notes: String(notes || '').trim(),
+          markedBy: req.user.id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    const nextPending = await findPendingMissedAttendance(req.user, todayStr);
+    res.json({ resolved: saved.toJSON(), nextPending });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/attendance', requireAuth, async (req, res, next) => {
   try {
     const { month, date, userId } = req.query || {};

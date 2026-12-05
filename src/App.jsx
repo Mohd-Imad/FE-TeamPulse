@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from './api/client';
+import { getTodayStr } from './utils/date';
 import LoginView from './components/LoginView';
 import Sidebar from './components/Sidebar';
 import TopNav from './components/TopNav';
@@ -14,6 +15,7 @@ import AttendanceView from './components/AttendanceView';
 import TaskModal from './components/TaskModal';
 import DbBackupModal from './components/DbBackupModal';
 import PasswordModal from './components/PasswordModal';
+import MissedAttendanceModal from './components/MissedAttendanceModal';
 
 const DEFAULT_FILTERS = {
   scope: 'all',
@@ -68,6 +70,7 @@ export default function App() {
   });
   const [dbModalOpen, setDbModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [pendingAttendance, setPendingAttendance] = useState(null);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -90,6 +93,7 @@ export default function App() {
     setAuthToken('');
     setToken('');
     setWorkspace(EMPTY_WORKSPACE);
+    setPendingAttendance(null);
     setFilters(DEFAULT_FILTERS);
     setActiveView('dashboard');
   }, []);
@@ -102,8 +106,12 @@ export default function App() {
     setLoading(true);
     setError('');
     try {
-      const data = await api.getWorkspace();
+      const [data, pendingRes] = await Promise.all([
+        api.getWorkspace(),
+        api.getPendingAttendance(getTodayStr()).catch(() => ({ pending: null })),
+      ]);
       setWorkspace(data);
+      setPendingAttendance(pendingRes?.pending || null);
     } catch (err) {
       const msg = err.message || 'Unable to connect to FE TeamPulse API.';
       if (msg.toLowerCase().includes('token') || msg.toLowerCase().includes('sign in') || msg.toLowerCase().includes('session')) {
@@ -533,6 +541,26 @@ export default function App() {
         isOpen={passwordModalOpen}
         onClose={() => setPasswordModalOpen(false)}
         onSuccess={(msg) => showToast(msg)}
+      />
+
+      <MissedAttendanceModal
+        pending={pendingAttendance}
+        onLogout={handleLogout}
+        onResolved={({ resolved, nextPending }) => {
+          setPendingAttendance(nextPending || null);
+          if (resolved) {
+            setWorkspace((prev) => ({
+              ...prev,
+              attendance: [
+                resolved,
+                ...(prev.attendance || []).filter(
+                  (a) => !(a.userId === resolved.userId && a.date === resolved.date)
+                ),
+              ],
+            }));
+            showToast(`Marked ${resolved.code} for ${resolved.date}`);
+          }
+        }}
       />
 
       {/* Toast */}

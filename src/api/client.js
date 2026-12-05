@@ -164,6 +164,13 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return request(`/attendance${suffix}`);
   },
+  getPendingAttendance: (today) =>
+    request(`/attendance/pending${today ? `?today=${encodeURIComponent(today)}` : ''}`),
+  resolveMissedAttendance: (payload) =>
+    request('/attendance/resolve-missed', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   saveAttendance: (payload) =>
     request('/attendance', {
       method: 'PUT',
