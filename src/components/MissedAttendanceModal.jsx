@@ -15,6 +15,12 @@ const LEAVE_CHOICES = [
     title: 'Sick Leave (SL)',
     description: 'Medical or health-related leave.',
   },
+  {
+    code: 'MISSED',
+    title: 'Missed Punch (MISSED)',
+    description: 'Worked that day but missed punching in or out.',
+    spanFull: true,
+  },
 ];
 
 function formatDateHeading(dateStr) {
@@ -66,7 +72,7 @@ export default function MissedAttendanceModal({ pending, onResolved, onLogout })
       });
       onResolved?.(result);
     } catch (err) {
-      setError(err.message || 'Unable to save leave selection.');
+      setError(err.message || 'Unable to save attendance selection.');
     } finally {
       setSaving(false);
     }
@@ -79,20 +85,20 @@ export default function MissedAttendanceModal({ pending, onResolved, onLogout })
         role="dialog"
         aria-modal="true"
         aria-labelledby="missed-attendance-title"
-        className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up"
+        className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-2xl overflow-hidden animate-fade-up"
       >
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-amber-50/70 dark:bg-amber-500/10 flex items-start gap-3">
+        <div className="px-6 py-4 border-b border-[var(--line)] bg-amber-50/70 dark:bg-amber-500/10 flex items-start gap-3">
           <div className="rounded-xl bg-amber-500/15 p-2 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
             {isMissingOut ? <AlertTriangle className="h-5 w-5" /> : <CalendarX2 className="h-5 w-5" />}
           </div>
           <div>
             <h2
               id="missed-attendance-title"
-              className="font-display text-base font-bold text-slate-900 dark:text-white"
+              className="font-display text-base font-bold text-[var(--ink)]"
             >
               {isMissingOut ? 'Missing Punch Out' : 'Missing Attendance'}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            <p className="text-xs text-[var(--muted)] mt-0.5">
               {isMissingOut
                 ? `You punched in at ${punchInLabel || 'earlier'} on ${formatDateHeading(pending.date)} without punching out.`
                 : `No punch in or attendance was recorded for ${formatDateHeading(pending.date)}.`}
@@ -101,10 +107,11 @@ export default function MissedAttendanceModal({ pending, onResolved, onLogout })
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Select <strong className="text-slate-900 dark:text-white">CL</strong> or{' '}
-            <strong className="text-slate-900 dark:text-white">SL</strong> for{' '}
-            <span className="font-semibold text-slate-900 dark:text-white">{pending.date}</span> to continue into
+          <p className="text-xs font-medium text-[var(--muted)]">
+            Select <strong className="text-[var(--ink)]">CL</strong>,{' '}
+            <strong className="text-[var(--ink)]">SL</strong>, or{' '}
+            <strong className="text-[var(--ink)]">MISSED</strong> for{' '}
+            <span className="font-semibold text-[var(--ink)]">{pending.date}</span> to continue into
             your workspace:
           </p>
 
@@ -124,19 +131,21 @@ export default function MissedAttendanceModal({ pending, onResolved, onLogout })
                   type="button"
                   onClick={() => setSelectedCode(choice.code)}
                   className={`relative rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                    choice.spanFull ? 'sm:col-span-2' : ''
+                  } ${
                     active
-                      ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 ring-3 ring-indigo-500/15'
-                      : 'border-slate-200/90 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-600'
+                      ? 'border-[#2a3693] dark:border-[#5865c4] bg-[#2a3693]/10 dark:bg-[#5865c4]/20 ring-3 ring-[#2a3693]/15'
+                      : 'border-[var(--line)] bg-[var(--surface-2)] hover:border-[#3a47ad]/60'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${meta.badge}`}>
                       {choice.code}
                     </span>
-                    {active && <CheckCircle2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+                    {active && <CheckCircle2 className="h-4 w-4 text-[#2a3693] dark:text-[#b3b9dc]" />}
                   </div>
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">{choice.title}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{choice.description}</p>
+                  <p className="text-xs font-semibold text-[var(--ink)]">{choice.title}</p>
+                  <p className="text-[11px] text-[var(--muted)] mt-0.5">{choice.description}</p>
                 </button>
               );
             })}

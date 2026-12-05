@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const VALID_ATTENDANCE_CODES = ['P', 'WFH', 'HD', 'CL', 'SL', 'OT'];
+export const VALID_ATTENDANCE_CODES = ['P', 'WFH', 'HD', 'CL', 'SL', 'OT', 'MISSED'];
 
 const attendanceSchema = new mongoose.Schema(
   {

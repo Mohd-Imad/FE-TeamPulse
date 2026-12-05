@@ -184,7 +184,7 @@ export function buildGlobalHistoryList(tasks = [], storedHistory = []) {
   return Array.from(byId.values()).sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
 }
 
-export const ATTENDANCE_CODES = ['P', 'WFH', 'HD', 'CL', 'SL', 'OT'];
+export const ATTENDANCE_CODES = ['P', 'WFH', 'HD', 'CL', 'SL', 'OT', 'MISSED'];
 
 export const ATTENDANCE_META = {
   P: {
@@ -228,5 +228,12 @@ export const ATTENDANCE_META = {
     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
     activeBtn: 'bg-indigo-600 text-white border-indigo-600 shadow-xs shadow-indigo-600/25',
     dot: 'bg-indigo-500',
+  },
+  MISSED: {
+    code: 'MISSED',
+    label: 'Missed Punch',
+    badge: 'bg-orange-50 text-orange-700 border-orange-200/80 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30',
+    activeBtn: 'bg-orange-600 text-white border-orange-600 shadow-xs shadow-orange-600/25',
+    dot: 'bg-orange-500',
   },
 };

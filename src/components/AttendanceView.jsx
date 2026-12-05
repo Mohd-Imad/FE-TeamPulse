@@ -212,7 +212,7 @@ export default function AttendanceView({
   const monthDays = useMemo(() => getDaysInMonth(selectedMonth), [selectedMonth]);
 
   const monthSummary = useMemo(() => {
-    const counts = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, OT: 0, otHours: 0, workedMinutes: 0 };
+    const counts = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, OT: 0, MISSED: 0, otHours: 0, workedMinutes: 0 };
     records.forEach((rec) => {
       if (!rec.date?.startsWith(activeMonth)) return;
       if (counts[rec.code] !== undefined) counts[rec.code] += 1;
@@ -393,12 +393,13 @@ export default function AttendanceView({
       'HD',
       'CL',
       'SL',
+      'MISSED',
       'OT Days',
       'Worked Hours',
       'OT Hours',
     ];
     const rows = scopedMembers.map((u) => {
-      const counts = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, OT: 0, otHours: 0, workedMinutes: 0 };
+      const counts = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, MISSED: 0, OT: 0, otHours: 0, workedMinutes: 0 };
       const dayCells = days.map((d) => {
         const rec = recordMap.get(`${u.id}__${d.dateStr}`);
         if (!rec) return '';
@@ -422,6 +423,7 @@ export default function AttendanceView({
         counts.HD,
         counts.CL,
         counts.SL,
+        counts.MISSED,
         counts.OT,
         Math.round((counts.workedMinutes / 60) * 100) / 100,
         Math.round(counts.otHours * 100) / 100,
@@ -705,6 +707,7 @@ export default function AttendanceView({
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {monthSummary.CL} CL · {monthSummary.SL} SL
+              {monthSummary.MISSED > 0 ? ` · ${monthSummary.MISSED} Missed` : ''}
             </p>
           </div>
 
@@ -996,13 +999,14 @@ export default function AttendanceView({
                   <th className="py-2 px-2 text-center text-amber-600">HD</th>
                   <th className="py-2 px-2 text-center text-violet-600">CL</th>
                   <th className="py-2 px-2 text-center text-rose-600">SL</th>
+                  <th className="py-2 px-2 text-center text-orange-600">Missed</th>
                   <th className="py-2 px-2 text-center text-slate-700 dark:text-slate-300">Hrs</th>
                   <th className="py-2 px-2.5 text-center text-indigo-600">OT</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {scopedMembers.map((member) => {
-                  const totals = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, otHours: 0, workedMinutes: 0 };
+                  const totals = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, MISSED: 0, otHours: 0, workedMinutes: 0 };
                   return (
                     <tr key={member.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/25">
                       <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 py-2.5 pl-4 pr-3 border-r border-slate-200/70 dark:border-slate-800">
@@ -1055,7 +1059,9 @@ export default function AttendanceView({
                                 type="button"
                                 onClick={() => openMarkModal(member.id, d.dateStr)}
                                 title={tooltip}
-                                className={`relative w-full h-7 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center ${
+                                className={`relative w-full h-7 rounded-lg font-bold transition-all cursor-pointer flex items-center justify-center ${
+                                  rec?.code === 'MISSED' ? 'text-[9px] tracking-tight' : 'text-[10px]'
+                                } ${
                                   meta
                                     ? `${meta.badge} border`
                                     : 'text-slate-300 dark:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-500'
@@ -1069,7 +1075,9 @@ export default function AttendanceView({
                             ) : (
                               <span
                                 title={tooltip}
-                                className={`relative w-full h-7 rounded-lg text-[10px] font-bold flex items-center justify-center ${
+                                className={`relative w-full h-7 rounded-lg font-bold flex items-center justify-center ${
+                                  rec?.code === 'MISSED' ? 'text-[9px] tracking-tight' : 'text-[10px]'
+                                } ${
                                   meta ? `${meta.badge} border` : 'text-slate-300 dark:text-slate-700'
                                 }`}
                               >
@@ -1096,6 +1104,9 @@ export default function AttendanceView({
                       </td>
                       <td className="py-2 px-2 text-center font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                         {totals.SL}
+                      </td>
+                      <td className="py-2 px-2 text-center font-semibold text-orange-600 dark:text-orange-400 tabular-nums">
+                        {totals.MISSED}
                       </td>
                       <td className="py-2 px-2 text-center font-semibold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
                         {formatDurationMinutes(totals.workedMinutes)}

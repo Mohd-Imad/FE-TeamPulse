@@ -1221,8 +1221,8 @@ app.post('/api/attendance/resolve-missed', requireAuth, async (req, res, next) =
       return res.status(400).json({ error: 'Only past missed attendance dates can be resolved here.' });
     }
     const cleanCode = String(code || '').trim().toUpperCase();
-    if (!['CL', 'SL'].includes(cleanCode)) {
-      return res.status(400).json({ error: 'Please select CL (Casual Leave) or SL (Sick Leave).' });
+    if (!['CL', 'SL', 'MISSED'].includes(cleanCode)) {
+      return res.status(400).json({ error: 'Please select CL (Casual Leave), SL (Sick Leave), or MISSED.' });
     }
 
     const saved = await Attendance.findOneAndUpdate(
