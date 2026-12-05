@@ -70,7 +70,7 @@ export const ROLE_META = {
     level: 2,
     dot: 'bg-violet-500',
     badge: 'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30',
-    description: 'Full visibility across all members, tasks & projects',
+    description: 'Manages tasks & attendance strictly for their own team',
   },
   video_editor: {
     label: 'Video Editor',

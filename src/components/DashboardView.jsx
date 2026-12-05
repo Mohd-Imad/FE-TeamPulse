@@ -123,8 +123,10 @@ export default function DashboardView({
             </span>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {currentUser?.role === 'admin' || currentUser?.role === 'team_leader'
+            {currentUser?.role === 'admin'
               ? 'Organization-wide Company, POC & Project execution across all team members.'
+              : currentUser?.role === 'team_leader'
+              ? `${currentUser?.teamName ? `${currentUser.teamName} team` : 'Your team'} — tracking ${teamStats.length} member${teamStats.length === 1 ? '' : 's'} across Companies & POCs.`
               : 'Your assigned Company & POC video deliverables, priorities, and deadlines.'}
           </p>
         </div>

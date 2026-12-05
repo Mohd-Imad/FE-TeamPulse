@@ -149,9 +149,14 @@ export default function App() {
       .slice(0, 500);
   }
 
-  function canKeepTaskInView(task, user) {
+  function canKeepTaskInView(task, prevWorkspace) {
+    const user = prevWorkspace?.currentUser;
     if (!task || !user) return false;
-    if (user.role === 'admin' || user.role === 'team_leader') return true;
+    if (user.role === 'admin') return true;
+    if (user.role === 'team_leader') {
+      const visible = prevWorkspace?.scope?.visibleUserIds || [];
+      return visible.includes(task.assigneeId);
+    }
     return task.assigneeId === user.id;
   }
 
@@ -160,7 +165,7 @@ export default function App() {
     if (taskModalState.task) {
       const updated = await api.updateTask(taskModalState.task.id, payload);
       setWorkspace((prev) => {
-        const keep = canKeepTaskInView(updated, prev.currentUser);
+        const keep = canKeepTaskInView(updated, prev);
         return {
           ...prev,
           tasks: keep
@@ -173,7 +178,7 @@ export default function App() {
     } else {
       const created = await api.createTask(payload);
       setWorkspace((prev) => {
-        const keep = canKeepTaskInView(created, prev.currentUser);
+        const keep = canKeepTaskInView(created, prev);
         return {
           ...prev,
           tasks: keep ? [created, ...prev.tasks] : prev.tasks,
@@ -202,7 +207,7 @@ export default function App() {
     try {
       const updated = await api.updateTask(id, updates);
       setWorkspace((prev) => {
-        const keep = canKeepTaskInView(updated, prev.currentUser);
+        const keep = canKeepTaskInView(updated, prev);
         return {
           ...prev,
           tasks: keep

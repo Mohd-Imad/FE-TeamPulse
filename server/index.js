@@ -183,18 +183,12 @@ async function buildScopedWorkspace(currentUser) {
   const scopedTasks = allTasks.filter((t) =>
     canViewTask(t, currentUser, visibleUserIds, visibleCompanyIds)
   );
-  const hasFullVisibility = hasWorkspaceWideVisibility(currentUser.role);
+  const isAdmin = currentUser.role === 'admin';
   const currentMonthPrefix = new Date().toISOString().slice(0, 7);
-  const adminObjectIds = allUsers
-    .filter((u) => u.role === 'admin')
-    .map((u) => u.id);
+  const teamMemberIds = Array.from(visibleUserIds);
   const attendanceFilter = {
     date: { $regex: `^${currentMonthPrefix}-` },
-    ...(currentUser.role === 'admin'
-      ? {}
-      : currentUser.role === 'team_leader'
-      ? { userId: { $nin: adminObjectIds } }
-      : { userId: currentUser.id }),
+    ...(isAdmin ? {} : { userId: { $in: teamMemberIds } }),
   };
   const attendanceDocs = await Attendance.find(attendanceFilter).sort({ date: -1, createdAt: -1 });
   const scopedAttendance = attendanceDocs.map((a) => a.toJSON());
@@ -202,7 +196,7 @@ async function buildScopedWorkspace(currentUser) {
   const hasExplicitCompanies = Array.isArray(currentUser.companyIds) && currentUser.companyIds.length > 0;
   const scopedProjects = allProjects.filter((p) => {
     if (!visibleCompanyIds.has(p.companyId)) return false;
-    if (hasFullVisibility || hasExplicitCompanies) return true;
+    if (isAdmin || hasExplicitCompanies) return true;
     return scopedTasks.some((t) => t.projectId === p.id);
   });
   const visibleTaskIds = new Set(scopedTasks.map((t) => t.id));
@@ -219,10 +213,10 @@ async function buildScopedWorkspace(currentUser) {
     history: historyByTask.get(t.id) || [],
   }));
 
-  // Scope global history strictly to visible tasks or tasks assigned to current user
+  // Scope global history strictly to visible tasks or tasks assigned to visible team members
   const scopedHistory = allHistory.filter((h) => {
-    if (hasFullVisibility) return true;
-    return visibleTaskIds.has(h.taskId) || String(h.assigneeId || '') === currentUser.id;
+    if (isAdmin) return true;
+    return visibleTaskIds.has(h.taskId) || visibleUserIds.has(String(h.assigneeId || ''));
   });
 
   return {
@@ -496,19 +490,13 @@ app.patch('/api/users/:id', requireAuth, requireRole('admin'), async (req, res, 
   }
 });
 
-app.patch('/api/users/:id/team-name', requireAuth, requireRole('admin', 'manager', 'team_leader'), async (req, res, next) => {
+app.patch('/api/users/:id/team-name', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid user ID.' });
     }
     const targetDoc = await User.findById(req.params.id);
     if (!targetDoc) return res.status(404).json({ error: 'Team member not found.' });
-
-    const allUsers = (await User.find({})).map((u) => u.toJSON());
-    const visibleUserIds = getVisibleUserIds(allUsers, req.user);
-    if (!hasWorkspaceWideVisibility(req.user.role) && !visibleUserIds.has(String(targetDoc._id))) {
-      return res.status(403).json({ error: 'You can only set team names within your permitted scope.' });
-    }
 
     targetDoc.teamName = String(req.body?.teamName || '').trim();
     await targetDoc.save();
@@ -585,7 +573,7 @@ app.post('/api/tasks', requireAuth, async (req, res, next) => {
       const targetUser = users.find((u) => u.id === requestedAssigneeId);
       const errorMsg =
         targetUser?.role === 'admin' && targetUser.isActive
-          ? 'Only Admins and Team Leaders can assign tasks to an Admin.'
+          ? 'Only Admins can assign tasks to an Admin.'
           : 'Selected assignee is invalid or inactive.';
       return res.status(403).json({ error: errorMsg });
     }
@@ -710,7 +698,7 @@ app.patch('/api/tasks/:id', requireAuth, async (req, res, next) => {
         const targetUser = users.find((u) => u.id === String(updates.assigneeId));
         const errorMsg =
           targetUser?.role === 'admin' && targetUser.isActive
-            ? 'Only Admins and Team Leaders can assign tasks to an Admin.'
+            ? 'Only Admins can assign tasks to an Admin.'
             : 'Cannot reassign task to an invalid or inactive user.';
         return res.status(403).json({ error: errorMsg });
       }
@@ -1279,15 +1267,15 @@ app.get('/api/attendance', requireAuth, async (req, res, next) => {
         query.userId = String(userId);
       }
     } else if (req.user.role === 'team_leader') {
-      const adminUsers = await User.find({ role: 'admin' }, '_id');
-      const adminIds = adminUsers.map((u) => u._id);
+      const allUsers = (await User.find({}, '_id role teamName')).map((u) => u.toJSON());
+      const allowedIds = Array.from(getVisibleUserIds(allUsers, req.user));
       if (userId && mongoose.isValidObjectId(String(userId))) {
-        if (adminIds.some((id) => String(id) === String(userId))) {
+        if (!allowedIds.includes(String(userId))) {
           return res.json([]);
         }
         query.userId = String(userId);
-      } else if (adminIds.length > 0) {
-        query.userId = { $nin: adminIds };
+      } else {
+        query.userId = { $in: allowedIds };
       }
     } else {
       query.userId = req.user.id;
@@ -1388,12 +1376,19 @@ app.put('/api/attendance', requireAuth, requireRole('admin', 'team_leader'), asy
       });
     }
 
-    const targetUser = await User.findById(targetUserId, 'role');
+    const targetUser = await User.findById(targetUserId, 'role teamName');
     if (!targetUser) {
       return res.status(404).json({ error: 'Team member not found.' });
     }
-    if (req.user.role !== 'admin' && targetUser.role === 'admin') {
-      return res.status(403).json({ error: 'Only Admins can manage an Admin\'s attendance.' });
+    if (req.user.role !== 'admin') {
+      if (targetUser.role === 'admin') {
+        return res.status(403).json({ error: 'Only Admins can manage an Admin\'s attendance.' });
+      }
+      const allUsers = (await User.find({}, '_id role teamName')).map((u) => u.toJSON());
+      const allowedIds = getVisibleUserIds(allUsers, req.user);
+      if (!allowedIds.has(String(targetUser._id))) {
+        return res.status(403).json({ error: 'You can only manage attendance for your own team.' });
+      }
     }
 
     const existing = await Attendance.findOne({ userId: targetUserId, date: String(date) });
@@ -1437,9 +1432,14 @@ app.delete('/api/attendance/:id', requireAuth, requireRole('admin', 'team_leader
     if (!doc) return res.status(404).json({ error: 'Attendance record not found.' });
 
     if (req.user.role !== 'admin') {
-      const targetUser = await User.findById(doc.userId, 'role');
-      if (targetUser?.role === 'admin') {
+      const targetUser = await User.findById(doc.userId, 'role teamName');
+      if (!targetUser || targetUser.role === 'admin') {
         return res.status(403).json({ error: 'Only Admins can manage an Admin\'s attendance.' });
+      }
+      const allUsers = (await User.find({}, '_id role teamName')).map((u) => u.toJSON());
+      const allowedIds = getVisibleUserIds(allUsers, req.user);
+      if (!allowedIds.has(String(targetUser._id))) {
+        return res.status(403).json({ error: 'You can only manage attendance for your own team.' });
       }
     }
 

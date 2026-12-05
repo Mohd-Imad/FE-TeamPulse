@@ -178,13 +178,18 @@ export default function AttendanceView({
     };
   }, [activeMonth, onToast]);
 
+  const myTeam = String(currentUser?.teamName || '').trim().toLowerCase();
   const scopedMembers = useMemo(() => {
     const active = users.filter((u) => u.isActive !== false);
     const base =
       currentUser?.role === 'admin'
         ? active
         : currentUser?.role === 'team_leader'
-        ? active.filter((u) => u.role !== 'admin')
+        ? active.filter(
+            (u) =>
+              u.id === currentUser?.id ||
+              (myTeam && u.role !== 'admin' && String(u.teamName || '').trim().toLowerCase() === myTeam)
+          )
         : active.filter((u) => u.id === currentUser?.id);
     const q = search.trim().toLowerCase();
     if (!q) return base;
@@ -194,7 +199,7 @@ export default function AttendanceView({
         (u.username || '').toLowerCase().includes(q) ||
         (u.teamName || '').toLowerCase().includes(q)
     );
-  }, [users, currentUser, search]);
+  }, [users, currentUser, myTeam, search]);
 
   const recordMap = useMemo(() => {
     const map = new Map();
@@ -462,8 +467,10 @@ export default function AttendanceView({
           crumbs={['Attendance']}
           title="Attendance"
           description={
-            canManageAttendance
-              ? 'Live punch clock, daily presence, leaves (CL / SL / HD / WFH), and overtime hours.'
+            currentUser?.role === 'admin'
+              ? 'Live punch clock, daily presence, leaves (CL / SL / HD / WFH), and overtime hours across all teams.'
+              : currentUser?.role === 'team_leader'
+              ? `Live punch clock & attendance for ${currentUser?.teamName ? `${currentUser.teamName} team` : 'your team'}.`
               : 'Punch in/out for your daily shift and view your attendance log & overtime hours.'
           }
           actions={

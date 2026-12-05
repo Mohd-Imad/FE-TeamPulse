@@ -123,7 +123,7 @@ export default function TeamView({
   onDeleteUser,
 }) {
   const isAdmin = currentUser?.role === 'admin';
-  const canEditTeamName = ['admin', 'team_leader'].includes(currentUser?.role);
+  const canEditTeamName = isAdmin;
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -317,8 +317,10 @@ export default function TeamView({
             </h2>
           </div>
           <span className="text-xs text-slate-400">
-            {isAdmin || currentUser?.role === 'team_leader'
+            {isAdmin
               ? 'Full organization visibility'
+              : currentUser?.role === 'team_leader'
+              ? `${currentUser?.teamName || 'Your'} team (${visibleSet.size} member${visibleSet.size === 1 ? '' : 's'})`
               : 'Your assigned tasks only'}
           </span>
         </div>
