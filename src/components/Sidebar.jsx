@@ -38,8 +38,8 @@ function NavItem({ active, onClick, children, trailing }) {
       onClick={onClick}
       className={`group relative w-full flex items-center justify-between gap-2 h-9 rounded-xl px-2.5 text-[13px] transition-all cursor-pointer ${
         active
-          ? 'bg-indigo-50/90 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold shadow-2xs ring-1 ring-indigo-500/15 dark:ring-indigo-400/20'
-          : 'text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100/90 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+          ? 'bg-[#2a3693]/10 dark:bg-[#5865c4]/20 text-[#1e2a78] dark:text-[#f1f2fb] font-bold shadow-2xs ring-1 ring-[#2a3693]/20 dark:ring-[#5865c4]/30'
+          : 'text-[var(--muted)] font-medium hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
       }`}
     >
       <span className="flex items-center gap-2.5 min-w-0">{children}</span>
@@ -65,17 +65,17 @@ export default function Sidebar({
   const overdueCount = tasks.filter((t) => isOverdue(t)).length;
 
   const content = (
-    <div className="flex h-full flex-col bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-r border-slate-200/80 dark:border-slate-800/80 w-64 select-none">
+    <div className="flex h-full flex-col bg-[var(--surface)]/95 backdrop-blur-md border-r border-[var(--line)] w-64 select-none">
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {/* Mobile header */}
         <div className="flex items-center justify-between gap-2 px-1.5 lg:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-xl bg-[#18215e] flex items-center justify-center shrink-0">
               <img src="/favicon.svg" alt="" className="h-5 w-5 object-contain" />
             </span>
             <div className="min-w-0">
-              <p className="font-display text-sm font-bold text-slate-900 dark:text-white truncate">FE TeamPulse</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Task Workspace</p>
+              <p className="font-display text-sm font-extrabold text-[var(--ink)] truncate">FE TeamPulse</p>
+              <p className="text-[11px] text-[var(--muted)] truncate">Task Workspace</p>
             </div>
           </div>
           {mobileOpen && (
@@ -87,7 +87,7 @@ export default function Sidebar({
 
         {NAV_SECTIONS.map((section) => (
           <nav key={section.title} className="space-y-1">
-            <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
               {section.title}
             </p>
             {section.items.map((item) => {
@@ -111,7 +111,7 @@ export default function Sidebar({
                             {overdueCount}
                           </span>
                         )}
-                        <span className="rounded-full bg-slate-200/70 dark:bg-slate-800 px-1.5 py-px text-[10px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                        <span className="rounded-full bg-[var(--surface-2)] border border-[var(--line)] px-1.5 py-px text-[10px] font-semibold text-[var(--ink)] tabular-nums">
                           {openTasks}
                         </span>
                       </span>
@@ -129,20 +129,20 @@ export default function Sidebar({
         {/* Companies */}
         <div className="space-y-1">
           <div className="flex items-center justify-between px-2.5 pb-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
               Companies
             </p>
             {selectedCompanyFilter && (
               <button
                 onClick={() => onQuickCompanyFilter('')}
-                className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-[#2a3693] dark:text-[#b3b9dc] hover:underline cursor-pointer"
               >
                 Clear
               </button>
             )}
           </div>
           {companies.length === 0 ? (
-            <p className="px-2.5 py-1 text-xs text-slate-400 dark:text-slate-500">No companies yet</p>
+            <p className="px-2.5 py-1 text-xs text-[var(--muted)]">No companies yet</p>
           ) : (
             companies.map((comp) => {
               const count = tasks.filter((t) => t.companyId === comp.id && t.status !== 'done').length;
@@ -171,14 +171,14 @@ export default function Sidebar({
 
         {/* Categories */}
         <div className="space-y-1.5">
-          <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <p className="px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
             Categories
           </p>
           <div className="flex flex-wrap gap-1.5 px-2">
             {categories.map((cat) => (
               <span
                 key={cat.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)]"
               >
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: cat.color }} />
                 {cat.name}
@@ -189,7 +189,7 @@ export default function Sidebar({
       </div>
 
       {/* Footer */}
-      <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80">
+      <div className="p-3 border-t border-[var(--line)]">
         {currentUser?.role === 'admin' ? (
           <button
             onClick={() => {

@@ -1,10 +1,39 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, User, LogIn, ShieldCheck, Sun, Moon, ArrowRight } from 'lucide-react';
+import {
+  Lock,
+  User,
+  LogIn,
+  ShieldCheck,
+  Sun,
+  Moon,
+  ArrowRight,
+  Layers,
+  Clock,
+  Building2,
+} from 'lucide-react';
 import { api } from '../api/client';
 import { ROLE_META, getInitials } from '../utils/constants';
 import PasswordInput from './PasswordInput';
 
 const SHOW_DEV_QUICK_LOGIN = import.meta.env.DEV;
+
+const HERO_FEATURES = [
+  {
+    icon: Layers,
+    title: 'Role-Based Hierarchy',
+    desc: 'Scoped workspace access across Admin, Manager, Team Leader, and Video Editor roles.',
+  },
+  {
+    icon: Building2,
+    title: 'Company & POC Tracking',
+    desc: 'Organize deliverables by company, point of contact, priority, and due date.',
+  },
+  {
+    icon: Clock,
+    title: 'Live Shift & Attendance',
+    desc: 'Real-time Punch In/Out clock paired with P, WFH, HD, CL, SL, and OT logs.',
+  },
+];
 
 export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }) {
   const [identifier, setIdentifier] = useState('');
@@ -48,193 +77,232 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
   const userById = Object.fromEntries(demoAccounts.map((u) => [u.id, u]));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 dark:from-[#090d16] dark:via-indigo-950/20 dark:to-[#090d16] text-slate-900 dark:text-slate-100 flex flex-col justify-center p-4 sm:p-8 relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-violet-500/10 blur-3xl" />
+    <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg)] text-[var(--ink)]">
+      {/* Left Hero Panel (Landing Showcase) */}
+      <aside className="hidden lg:flex flex-col justify-between relative overflow-hidden bg-[#18215e] text-white p-12 xl:p-14 tread">
+        <div className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#3a47ad]/35 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-12 -left-24 h-72 w-72 rounded-full bg-[#d7191f]/15 blur-3xl" />
 
-      <button
-        onClick={onToggleDarkMode}
-        className="fixed top-4 right-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md p-2.5 text-slate-600 dark:text-slate-300 shadow-xs hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer z-10"
-        title="Toggle theme"
-      >
-        {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-500" />}
-      </button>
+        {/* Brand Header */}
+        <div className="relative z-10 flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+            <img src="/favicon.svg" alt="FE TeamPulse logo" className="h-6 w-6 object-contain" />
+          </div>
+          <div>
+            <span className="font-display text-lg font-extrabold tracking-tight text-white block leading-tight">
+              FE TeamPulse
+            </span>
+            <span className="text-[11px] font-medium text-white/70">
+              Team Operations &amp; Shift Hub
+            </span>
+          </div>
+        </div>
 
-      <div
-        className={
-          SHOW_DEV_QUICK_LOGIN
-            ? 'relative z-10 max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch'
-            : 'relative z-10 max-w-md w-full mx-auto'
-        }
-      >
-        {/* Left: Brand & Sign In Card */}
-        <div
-          className={`${
-            SHOW_DEV_QUICK_LOGIN ? 'lg:col-span-5 ' : ''
-          }rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 p-6 sm:p-9 shadow-xl shadow-slate-900/[0.06] dark:shadow-black/40 flex flex-col justify-between`}
+        {/* Core Hero Copy & Feature Highlights */}
+        <div className="relative z-10 max-w-lg space-y-8 my-auto py-8">
+          <div className="space-y-4">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#f7a8ab]">
+              Team Operations Portal
+            </p>
+            <h1 className="font-display text-4xl xl:text-[2.75rem] font-extrabold tracking-tight leading-[1.08] text-white">
+              Every task, team and shift{' '}
+              <span className="text-[#ffdb2e]">in one place.</span>
+            </h1>
+            <p className="text-sm text-white/75 leading-relaxed">
+              Coordinate production schedules across teams, manage company &amp; POC tasks, and track daily shift attendance with precision.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {HERO_FEATURES.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div
+                  key={feat.title}
+                  className="flex items-start gap-3.5 rounded-2xl bg-white/[0.06] border border-white/10 px-4 py-3.5 backdrop-blur-xs"
+                >
+                  <span className="h-9 w-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#ffdb2e] shrink-0 mt-0.5">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-sm font-bold text-white leading-snug">
+                      {feat.title}
+                    </h3>
+                    <p className="text-xs text-white/70 mt-0.5 leading-relaxed">
+                      {feat.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="relative z-10 flex items-center justify-between text-xs text-white/60">
+          <span>FE TeamPulse Workspace</span>
+          <span>Role-Based Access &amp; Live Sync</span>
+        </div>
+
+        {/* Bottom Accent Strip */}
+        <div className="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-[#2a3693] via-[#d7191f] to-[#2a3693]" />
+      </aside>
+
+      {/* Right Sign-In Panel */}
+      <main className="flex flex-col justify-center bg-[var(--surface)] text-[var(--ink)] px-4 py-12 sm:px-8 lg:px-12 relative">
+        <button
+          type="button"
+          onClick={onToggleDarkMode}
+          className="fixed top-4 right-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-2.5 text-[var(--muted)] hover:text-[var(--ink)] shadow-xs transition-colors cursor-pointer z-20"
+          title="Toggle theme"
+          aria-label="Toggle theme"
         >
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <span className="h-11 w-11 rounded-2xl bg-gradient-to-br from-indigo-500/15 to-violet-500/15 ring-1 ring-indigo-500/20 flex items-center justify-center shrink-0">
-                <img
-                  src="/favicon.svg"
-                  alt="FE TeamPulse logo"
-                  className="h-7 w-7 object-contain"
-                />
+          {darkMode ? (
+            <Sun className="h-4 w-4 text-amber-400" />
+          ) : (
+            <Moon className="h-4 w-4 text-[#2a3693]" />
+          )}
+        </button>
+
+        <div className="w-full max-w-md mx-auto animate-fade-up space-y-6">
+          {/* Mobile Brand Mark */}
+          <div className="flex lg:hidden items-center gap-3 pb-2 border-b border-[var(--line)]">
+            <div className="h-10 w-10 rounded-xl bg-[#18215e] flex items-center justify-center shrink-0 shadow-xs">
+              <img src="/favicon.svg" alt="FE TeamPulse logo" className="h-5 w-5 object-contain" />
+            </div>
+            <div>
+              <span className="font-display text-base font-extrabold tracking-tight text-[var(--ink)] block leading-tight">
+                FE TeamPulse
               </span>
-              <div>
-                <h1 className="font-display text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  FE TeamPulse
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Company, POC &amp; Project Task Tracker
-                </p>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d7191f] dark:text-[#f7a8ab]">
+                Team Operations Portal
+              </span>
+            </div>
+          </div>
+
+          {/* Sign-In Header */}
+          <div className="space-y-1.5">
+            <p className="hidden lg:block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#2a3693] dark:text-[#b3b9dc]">
+              Workspace Sign In
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+              Welcome back
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--muted)]">
+              Sign in with your FE TeamPulse credentials to access your team&apos;s tasks and attendance.
+            </p>
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleFormSubmit} className="space-y-4">
+            <div>
+              <label className="ui-label">Username or Email</label>
+              <div className="relative">
+                <User className="h-4 w-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  required
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder={SHOW_DEV_QUICK_LOGIN ? 'e.g., admin, sarah, alex, rohan' : 'Enter username or email'}
+                  className="ui-input pl-10"
+                />
               </div>
             </div>
 
             <div>
-              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Sign in to your workspace
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Role-based hierarchy access for Admin, Manager, Team Leader &amp; Video Editor.
-              </p>
+              <label className="ui-label">Password</label>
+              <PasswordInput
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="ui-input pl-10"
+                leftIcon={
+                  <Lock className="h-4 w-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                }
+              />
             </div>
 
-            {error && (
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
-                {error}
-              </div>
-            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="ui-btn-primary w-full h-11 text-sm font-bold"
+            >
+              <LogIn className="h-4 w-4" />
+              {loading ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
 
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div>
-                <label className="ui-label">
-                  Username or Email
-                </label>
-                <div className="relative">
-                  <User className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    required
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder={SHOW_DEV_QUICK_LOGIN ? 'e.g., admin, sarah, alex, rohan' : 'Enter username or email'}
-                    className="ui-input pl-10"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="ui-label">
-                  Password
-                </label>
-                <PasswordInput
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="ui-input pl-10"
-                  leftIcon={<Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="ui-btn-primary w-full h-11 text-sm"
-              >
-                <LogIn className="h-4 w-4" />
-                {loading ? 'Signing in...' : 'Sign In'}
-              </button>
-            </form>
+          <div className="pt-4 border-t border-[var(--line)] flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" />
+              Secure role-based workspace access
+            </span>
+            <span className="hidden sm:inline font-semibold text-[var(--ink)]/70">FE TeamPulse</span>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" />
-            <span>Secure role-based workspace access</span>
-          </div>
-        </div>
+          {/* Local Dev Only: Quick Demo Sign-In */}
+          {SHOW_DEV_QUICK_LOGIN && demoAccounts.length > 0 && (
+            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--ink)]">
+                  Dev Quick Sign-In
+                </h3>
+                <span className="rounded-full bg-[#2a3693]/10 dark:bg-[#5865c4]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#2a3693] dark:text-[#b3b9dc]">
+                  Password: Team@123
+                </span>
+              </div>
 
-        {/* Right: Hierarchy Quick-Switch Demo Panel (local dev only) */}
-        {SHOW_DEV_QUICK_LOGIN && (
-        <div className="lg:col-span-7 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xl shadow-slate-900/[0.06] dark:shadow-black/40 flex flex-col justify-between space-y-5">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                Team Hierarchy Quick Sign-In
-              </h3>
-              <span className="rounded-full bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
-                Default password: Team@123
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click any team member below to sign in and preview their hierarchy permissions.
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            {demoAccounts.map((acc) => {
-              const roleMeta = ROLE_META[acc.role] || ROLE_META.video_editor;
-              const manager = acc.managerId ? userById[acc.managerId] : null;
-              return (
-                <button
-                  key={acc.id}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleQuickDemoLogin(acc)}
-                  className="w-full text-left rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 hover:-translate-y-0.5 hover:shadow-sm p-3.5 transition-all cursor-pointer group flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="h-9 w-9 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: acc.avatarColor || '#6366f1' }}
+              <div className="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">
+                {demoAccounts.map((acc) => {
+                  const roleMeta = ROLE_META[acc.role] || ROLE_META.video_editor;
+                  const manager = acc.managerId ? userById[acc.managerId] : null;
+                  return (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleQuickDemoLogin(acc)}
+                      className="w-full text-left rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[#3a47ad] p-2.5 transition-all cursor-pointer group flex items-center justify-between gap-2.5"
                     >
-                      {getInitials(acc.name)}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                          {acc.name}
-                        </span>
-                        <span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${roleMeta.badge}`}>
-                          {roleMeta.label}
-                        </span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="h-8 w-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: acc.avatarColor || '#2a3693' }}
+                        >
+                          {getInitials(acc.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-bold text-[var(--ink)] truncate">
+                              {acc.name}
+                            </span>
+                            <span className={`rounded-md border px-1.5 py-0.2 text-[9px] font-semibold ${roleMeta.badge}`}>
+                              {roleMeta.label}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-[var(--muted)] truncate">
+                            @{acc.username}
+                            {acc.teamName ? ` • ${acc.teamName}` : ''}
+                            {manager ? ` • ${manager.name}` : ' • Top Level'}
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        @{acc.username} • {acc.title}
-                        {acc.teamName ? ` • ${acc.teamName}` : ''}
-                        {manager ? ` • Reports to ${manager.name}` : ' • Top Level'}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 opacity-75 group-hover:opacity-100 shrink-0">
-                    Enter <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-            {['admin', 'manager', 'team_leader', 'video_editor'].map((rKey) => {
-              const meta = ROLE_META[rKey];
-              return (
-                <div key={rKey} className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
-                    <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
-                    {meta.label}
-                  </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
-                    {meta.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#3a47ad] dark:text-[#b3b9dc] opacity-60 group-hover:opacity-100 shrink-0 transition-opacity" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
-        )}
-      </div>
+      </main>
     </div>
   );
 }

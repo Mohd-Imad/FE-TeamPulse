@@ -353,7 +353,7 @@ export default function App() {
   const currentUser = workspace.currentUser;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-clip">
       <TopNav
         currentUser={currentUser}
         searchValue={filters.search}
@@ -389,18 +389,18 @@ export default function App() {
         {/* Main Content */}
         <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-6 max-w-[1440px] w-full mx-auto">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-24 gap-3 text-slate-400">
-              <RefreshCw className="h-7 w-7 animate-spin text-indigo-500" />
+            <div className="flex flex-col items-center justify-center py-24 gap-3 text-[var(--muted)]">
+              <RefreshCw className="h-7 w-7 animate-spin text-[#2a3693] dark:text-[#b3b9dc]" />
               <p className="text-sm font-medium">Loading FE TeamPulse workspace...</p>
             </div>
           ) : error ? (
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 p-8 text-center max-w-lg mx-auto my-12 space-y-3">
+            <div className="ui-card border-rose-200 dark:border-rose-900 p-8 text-center max-w-lg mx-auto my-12 space-y-3">
               <AlertCircle className="h-10 w-10 text-rose-500 mx-auto" />
-              <h2 className="font-display text-lg font-bold">Connection Error</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{error}</p>
+              <h2 className="font-display text-lg font-bold text-[var(--ink)]">Connection Error</h2>
+              <p className="text-sm text-[var(--muted)]">{error}</p>
               <button
                 onClick={loadWorkspace}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="ui-btn-primary text-xs"
               >
                 Retry Connection
               </button>
