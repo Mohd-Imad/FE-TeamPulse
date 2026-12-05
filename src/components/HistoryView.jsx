@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { History, Search, Clock, Calendar, RotateCcw, FolderKanban, User, Tags, Building2 } from 'lucide-react';
+import { Breadcrumb } from './PageHeader';
 import { HISTORY_ACTION_META, ROLE_META, buildGlobalHistoryList } from '../utils/constants';
 import { formatDateTime, formatTimeOnly, formatHistoryDateHeading, getIsoDateKey } from '../utils/date';
 import SelectDropdown from './SelectDropdown';
+import DatePicker from './DatePicker';
 
 const ACTION_FILTERS = [
   { id: 'all', label: 'All Activity' },
@@ -111,15 +113,16 @@ export default function HistoryView({
     <div className="space-y-5 animate-fade-up">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Team Audit History
+          <Breadcrumb crumbs={['Activity']} />
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+            Activity
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Timestamped log of who created, assigned, updated, completed, or deleted tasks.
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          <History className="h-4 w-4 text-indigo-500" />
+        <div className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+          <History className="h-4 w-4" />
           <span>{allEntries.length} events recorded</span>
         </div>
       </div>
@@ -133,10 +136,10 @@ export default function HistoryView({
               <button
                 key={item.id}
                 onClick={() => setActionFilter(item.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                className={`h-8 rounded-xl px-3 text-xs font-semibold transition-all cursor-pointer ${
                   active
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500/20'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 {item.label}
@@ -153,7 +156,7 @@ export default function HistoryView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search task, actor, change..."
-              className="w-full rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 pl-8 pr-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20"
+              className="ui-input-sm pl-8"
             />
           </div>
 
@@ -194,15 +197,16 @@ export default function HistoryView({
           />
 
           <div className="flex items-center gap-2">
-            <label className="flex-1 flex items-center justify-between gap-1 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 shadow-2xs">
-              <span className="text-slate-400 font-medium">Date:</span>
-              <input
-                type="date"
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="bg-transparent focus:outline-none text-xs text-slate-800 dark:text-slate-100"
-              />
-            </label>
+            <DatePicker
+              size="sm"
+              clearable
+              activeHighlight
+              placeholder="Any date"
+              value={dateFilter}
+              onChange={setDateFilter}
+              ariaLabel="Filter by date"
+              triggerClassName="flex-1 min-w-0"
+            />
             {hasFilters && (
               <button
                 onClick={() => {

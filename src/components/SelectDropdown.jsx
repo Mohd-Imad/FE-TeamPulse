@@ -93,6 +93,7 @@ export default function SelectDropdown({
 
     function handleKey(e) {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
@@ -103,13 +104,13 @@ export default function SelectDropdown({
     }
 
     document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKey);
+    document.addEventListener('keydown', handleKey, true);
     window.addEventListener('resize', handleReposition);
     window.addEventListener('scroll', handleReposition, true);
     return () => {
       clearTimeout(focusTimer);
       document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('keydown', handleKey, true);
       window.removeEventListener('resize', handleReposition);
       window.removeEventListener('scroll', handleReposition, true);
     };
@@ -157,10 +158,10 @@ export default function SelectDropdown({
 
   const sizeStyles =
     size === 'pill'
-      ? 'rounded-lg px-2.5 py-1 text-[11px] font-semibold gap-1.5'
+      ? 'rounded-full px-2.5 py-0.5 text-[11px] leading-4 font-semibold gap-1.5'
       : size === 'sm'
-      ? 'rounded-xl px-3 py-2 text-xs font-medium gap-2'
-      : 'rounded-xl px-3.5 py-2.5 text-sm font-medium gap-2';
+      ? 'rounded-xl h-9 px-3 text-xs font-medium gap-2'
+      : 'rounded-xl min-h-10 px-3 py-2 text-sm gap-2';
 
   const isHighlightedFilter = activeHighlight && hasValue;
 
@@ -168,8 +169,10 @@ export default function SelectDropdown({
     size === 'pill'
       ? ''
       : isHighlightedFilter
-      ? 'bg-indigo-50/70 dark:bg-indigo-500/12 border border-indigo-300/90 dark:border-indigo-700/80 text-indigo-800 dark:text-indigo-200 shadow-2xs hover:border-indigo-400 dark:hover:border-indigo-600'
-      : 'bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/40 dark:hover:bg-slate-800/40';
+      ? 'bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/80 dark:hover:bg-indigo-500/25'
+      : size === 'sm'
+      ? 'bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 shadow-2xs'
+      : 'bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600';
 
   return (
     <>
@@ -182,14 +185,16 @@ export default function SelectDropdown({
         aria-label={ariaLabel}
         onClick={() => !disabled && setOpen((o) => !o)}
         onKeyDown={handleTriggerKeyDown}
-        className={`inline-flex items-center justify-between transition-all cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-indigo-500/25 disabled:opacity-60 disabled:cursor-not-allowed ${sizeStyles} ${defaultSurface} ${
-          open ? 'ring-2 ring-indigo-500/25 border-indigo-400 dark:border-indigo-500' : ''
+        className={`inline-flex items-center justify-between transition-all cursor-pointer select-none focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed ${sizeStyles} ${defaultSurface} ${
+          open && size !== 'pill' ? 'bg-white dark:bg-slate-900 border-indigo-500 ring-3 ring-indigo-500/15' : ''
         } ${triggerClassName}`}
       >
         <span className="flex items-center gap-2 min-w-0 truncate">
-          {selectedOption?.avatar ? (
+          {selectedOption?.leading ? (
+            selectedOption.leading
+          ) : selectedOption?.avatar ? (
             <span
-              className="h-5 w-5 rounded-md text-white text-[9px] font-bold flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/10 shadow-2xs"
+              className="h-5 w-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/10 shadow-2xs"
               style={{ backgroundColor: selectedOption.avatar.color || '#6366f1' }}
             >
               {getInitials(selectedOption.avatar.name)}
@@ -199,17 +204,17 @@ export default function SelectDropdown({
               className="h-2.5 w-2.5 rounded-full shrink-0 ring-2 ring-white/70 dark:ring-slate-900/70 shadow-2xs"
               style={{ backgroundColor: selectedOption.dotColor }}
             />
-          ) : selectedOption?.dotClass ? (
+          ) : selectedOption?.dotClass && size !== 'pill' ? (
             <span className={`h-2 w-2 rounded-full shrink-0 ${selectedOption.dotClass}`} />
           ) : LeadingIcon ? (
             <LeadingIcon
               className={`h-3.5 w-3.5 shrink-0 ${
-                isHighlightedFilter ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-400'
+                isHighlightedFilter ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-500'
               }`}
             />
           ) : null}
 
-          <span className={`truncate ${!selectedOption ? 'text-slate-400 dark:text-slate-500' : ''}`}>
+          <span className={`truncate ${!selectedOption ? 'text-slate-500' : ''}`}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
 
@@ -217,7 +222,7 @@ export default function SelectDropdown({
             <span
               className={`hidden sm:inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold leading-none shrink-0 ${
                 selectedOption.badgeClass ||
-                'border-slate-200/80 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                'border-transparent bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
               }`}
             >
               {selectedOption.badge}
@@ -238,9 +243,10 @@ export default function SelectDropdown({
             </span>
           )}
           <ChevronDown
-            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
-              open ? 'rotate-180 text-indigo-500 dark:text-indigo-400' : 'opacity-60'
-            }`}
+            className={`${size === 'pill' ? 'h-3 w-3' : 'h-4 w-4'} shrink-0 transition-transform duration-150 ${
+              open ? 'rotate-180' : ''
+            } ${size === 'pill' ? '' : 'text-slate-600 dark:text-slate-400'}`}
+            strokeWidth={2.5}
           />
         </span>
       </button>
@@ -260,10 +266,10 @@ export default function SelectDropdown({
           >
             <div
               role="listbox"
-              className="rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-slate-900/12 dark:shadow-black/50 ring-1 ring-slate-950/[0.03] dark:ring-white/[0.04] overflow-hidden animate-pop-in"
+              className="ui-popover overflow-hidden animate-pop-in"
             >
               {enableSearch && (
-                <div className="p-2 border-b border-slate-100 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-800/30">
+                <div className="p-2 border-b border-slate-200 dark:border-slate-700">
                   <div className="relative">
                     <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -286,8 +292,8 @@ export default function SelectDropdown({
                           handleSelect(filteredOptions[highlightIdx]);
                         }
                       }}
-                      placeholder="Filter options..."
-                      className="w-full rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900 pl-8 pr-7 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20"
+                      placeholder="Search"
+                      className="ui-input-sm pl-8 pr-7"
                     />
                     {query && (
                       <button
@@ -305,9 +311,9 @@ export default function SelectDropdown({
                 </div>
               )}
 
-              <div ref={listRef} className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+              <div ref={listRef} className="max-h-72 overflow-y-auto py-1.5">
                 {filteredOptions.length === 0 ? (
-                  <div className="px-3 py-5 text-center text-xs text-slate-400">No matching options</div>
+                  <div className="px-4 py-4 text-center text-sm text-slate-600 dark:text-slate-400">No options</div>
                 ) : (
                   filteredOptions.map((opt, idx) => {
                     const isSelected = String(opt.value) === String(value ?? '');
@@ -321,18 +327,20 @@ export default function SelectDropdown({
                         disabled={opt.disabled}
                         onMouseEnter={() => setHighlightIdx(idx)}
                         onClick={() => handleSelect(opt)}
-                        className={`w-full flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 min-h-9 text-left text-xs font-medium transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-50/90 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 font-semibold ring-1 ring-inset ring-indigo-500/20'
+                            ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold'
                             : isHighlighted
-                            ? 'bg-slate-100/85 dark:bg-slate-800/85 text-slate-900 dark:text-white'
-                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                            : 'text-slate-700 dark:text-slate-200'
                         } ${opt.disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
-                          {opt.avatar ? (
+                          {opt.leading ? (
+                            opt.leading
+                          ) : opt.avatar ? (
                             <span
-                              className="h-6 w-6 rounded-lg text-white text-[10px] font-bold flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/10 shadow-2xs"
+                              className="h-6 w-6 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/10 shadow-2xs"
                               style={{ backgroundColor: opt.avatar.color || '#6366f1' }}
                             >
                               {getInitials(opt.avatar.name)}
@@ -349,7 +357,7 @@ export default function SelectDropdown({
                           <span className="min-w-0">
                             <span className="block truncate leading-snug">{opt.label}</span>
                             {opt.description && (
-                              <span className="block text-[10px] font-normal text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                              <span className="block text-xs font-normal text-slate-600 dark:text-slate-400 truncate">
                                 {opt.description}
                               </span>
                             )}
@@ -361,17 +369,13 @@ export default function SelectDropdown({
                             <span
                               className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
                                 opt.badgeClass ||
-                                'border-slate-200/70 dark:border-slate-700/70 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                'border-transparent bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
                               }`}
                             >
                               {opt.badge}
                             </span>
                           )}
-                          {isSelected && (
-                            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-white shadow-2xs">
-                              <Check className="h-2.5 w-2.5 stroke-[3]" />
-                            </span>
-                          )}
+                          {isSelected && <Check className="h-4 w-4 text-indigo-600 dark:text-indigo-300" strokeWidth={2.5} />}
                         </span>
                       </button>
                     );

@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Lock,
 } from 'lucide-react';
+import { Breadcrumb } from './PageHeader';
 import { COLOR_PALETTE } from '../utils/constants';
 
 export default function EntitiesView({
@@ -65,8 +66,9 @@ export default function EntitiesView({
   return (
     <div className="space-y-6 animate-fade-up">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Companies, Projects &amp; Categories
+        <Breadcrumb crumbs={['Companies & projects']} />
+        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+          Companies &amp; Projects
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Manage Company entities, nested Projects, and Company / POC categories.
@@ -99,18 +101,18 @@ export default function EntitiesView({
           </div>
 
           {isAdmin && (
-            <form onSubmit={handleAddCompany} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 space-y-2.5">
+            <form onSubmit={handleAddCompany} className="ui-panel p-3 space-y-2.5">
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={compName}
                   onChange={(e) => setCompName(e.target.value)}
                   placeholder="Add company name..."
-                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="ui-input-sm flex-1"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="ui-btn-primary px-3.5"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -148,13 +150,13 @@ export default function EntitiesView({
                           type="text"
                           value={editingCompData.name}
                           onChange={(e) => setEditingCompData((p) => ({ ...p, name: e.target.value }))}
-                          className="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs"
+                          className="ui-input-sm flex-1 min-w-0 rounded-lg py-1"
                         />
                         <input
                           type="color"
                           value={editingCompData.color}
                           onChange={(e) => setEditingCompData((p) => ({ ...p, color: e.target.value }))}
-                          className="h-7 w-8 rounded cursor-pointer"
+                          className="h-7 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 cursor-pointer"
                         />
                         <button
                           onClick={async () => {
@@ -239,7 +241,7 @@ export default function EntitiesView({
                               }
                             }}
                             placeholder={`Add project under ${item.name}...`}
-                            className="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white"
+                            className="ui-input-sm flex-1 min-w-0 rounded-lg py-1.5"
                           />
                           <button
                             type="button"
@@ -249,7 +251,7 @@ export default function EntitiesView({
                               await onCreateProject({ name: val, companyId: item.id, color: item.color });
                               setNewProjectNames((prev) => ({ ...prev, [item.id]: '' }));
                             }}
-                            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer shrink-0"
+                            className="ui-btn-primary px-3 py-1.5 rounded-lg shrink-0"
                           >
                             Add
                           </button>
@@ -274,7 +276,7 @@ export default function EntitiesView({
                                       type="text"
                                       value={editingProjName}
                                       onChange={(e) => setEditingProjName(e.target.value)}
-                                      className="flex-1 min-w-0 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 text-xs"
+                                      className="ui-input-sm flex-1 min-w-0 rounded-lg px-2 py-1"
                                     />
                                     <button
                                       type="button"
@@ -356,18 +358,18 @@ export default function EntitiesView({
           </div>
 
           {isAdmin && (
-            <form onSubmit={handleAddCategory} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 space-y-2.5">
+            <form onSubmit={handleAddCategory} className="ui-panel p-3 space-y-2.5">
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="Custom category name..."
-                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-white"
+                  className="ui-input-sm flex-1"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="ui-btn-primary px-3.5"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -402,13 +404,13 @@ export default function EntitiesView({
                         type="text"
                         value={editingCatData.name}
                         onChange={(e) => setEditingCatData((p) => ({ ...p, name: e.target.value }))}
-                        className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs"
+                        className="ui-input-sm flex-1 rounded-lg py-1"
                       />
                       <input
                         type="color"
                         value={editingCatData.color}
                         onChange={(e) => setEditingCatData((p) => ({ ...p, color: e.target.value }))}
-                        className="h-7 w-8 rounded cursor-pointer"
+                        className="h-7 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 cursor-pointer"
                       />
                       <button
                         onClick={async () => {

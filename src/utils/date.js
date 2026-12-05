@@ -30,6 +30,13 @@ export function formatWeekdayShort(dateStr) {
   return dt.toLocaleDateString('en-US', { weekday: 'short' });
 }
 
+export function formatWeekdayLong(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString('en-US', { weekday: 'long' });
+}
+
 export function getRelativeDateLabel(dateStr) {
   if (!dateStr) return 'Unscheduled';
   const today = getTodayStr();

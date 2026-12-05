@@ -5,14 +5,8 @@ import {
   LayoutList,
   Kanban,
   Filter,
-  Calendar,
-  Clock,
-  CheckCircle2,
-  Circle,
-  PlayCircle,
   Pencil,
   Trash2,
-  RotateCcw,
   ChevronDown,
   ChevronRight,
   ListChecks,
@@ -22,13 +16,19 @@ import {
   User,
   Flag,
   ArrowUpDown,
+  AlertCircle,
+  CalendarDays,
+  Check,
 } from 'lucide-react';
 import { getTodayStr, getRelativeDateLabel, isOverdue, isDueToday, isAssignedToday } from '../utils/date';
-import { PRIORITY_META, STATUS_META, ROLE_META, getInitials } from '../utils/constants';
+import { PRIORITY_META, STATUS_META, ROLE_META } from '../utils/constants';
 import SelectDropdown from './SelectDropdown';
+import DatePicker from './DatePicker';
+import PageHeader from './PageHeader';
+import { PriorityIcon, TaskTypeIcon, Avatar } from './JiraIcons';
 
 const TABS = [
-  { id: 'all', label: 'All Tasks' },
+  { id: 'all', label: 'All' },
   { id: 'today', label: 'Due Today' },
   { id: 'assigned_today', label: 'Assigned Today' },
   { id: 'upcoming', label: 'Upcoming' },
@@ -37,7 +37,7 @@ const TABS = [
 ];
 
 const SCOPES = [
-  { id: 'all', label: 'All Visible' },
+  { id: 'all', label: 'All visible tasks' },
   { id: 'mine', label: 'Assigned to Me' },
   { id: 'created', label: 'Delegated by Me' },
   { id: 'team', label: 'Team Subordinate' },
@@ -63,6 +63,7 @@ export default function TasksView({
   const [viewMode, setViewMode] = useState('list');
   const [expandedSubtasks, setExpandedSubtasks] = useState({});
   const [showFilters, setShowFilters] = useState(false);
+  const [dragOverCol, setDragOverCol] = useState(null);
 
   const catLookup = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
   const compLookup = useMemo(() => Object.fromEntries(companies.map((c) => [c.id, c])), [companies]);
@@ -175,12 +176,6 @@ export default function TasksView({
     await onUpdateTask(task.id, { subtasks: updated });
   }
 
-  function renderStatusIcon(task) {
-    if (task.status === 'done') return <CheckCircle2 className="h-5 w-5 text-emerald-500" />;
-    if (task.status === 'in_progress') return <PlayCircle className="h-5 w-5 text-indigo-500" />;
-    return <Circle className="h-5 w-5" />;
-  }
-
   function canDelete(task) {
     if (currentUser?.role === 'admin' || currentUser?.role === 'manager' || currentUser?.role === 'team_leader') {
       return true;
@@ -244,584 +239,499 @@ export default function TasksView({
     dotClass: meta.dot,
   }));
 
+  const scopeOptions = SCOPES.map((sc) => ({ value: sc.id, label: sc.label }));
+
+  function handleDrop(e, statusKey) {
+    e.preventDefault();
+    setDragOverCol(null);
+    const taskId = e.dataTransfer.getData('text/plain');
+    const task = tasks.find((t) => t.id === taskId);
+    if (task && task.status !== statusKey) onUpdateTask(task.id, { status: statusKey });
+  }
+
+  function renderDue(task) {
+    if (!task.dueDate) return <span className="text-slate-500">None</span>;
+    if (isOverdue(task)) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-500/15 px-2 py-0.5 text-xs text-rose-700 dark:text-rose-300 font-medium">
+          <AlertCircle className="h-3.5 w-3.5" />
+          {getRelativeDateLabel(task.dueDate)}
+        </span>
+      );
+    }
+    return <span>{getRelativeDateLabel(task.dueDate)}</span>;
+  }
+
+  const visibleAvatars = filterableUsers.slice(0, 6);
+
   return (
-    <div className="space-y-5 animate-fade-up">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Team Tasks
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Organize execution by Company, POC, Project, Assignee &amp; Dates.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200/70 dark:border-slate-700">
-            <button
-              onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <LayoutList className="h-3.5 w-3.5" />
-              List
-            </button>
-            <button
-              onClick={() => setViewMode('board')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'board'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <Kanban className="h-3.5 w-3.5" />
-              Board
-            </button>
-          </div>
-          <button
-            onClick={() => onOpenNewTask()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 cursor-pointer"
-          >
+    <div className="space-y-4 animate-fade-up">
+      <PageHeader
+        crumbs={['Tasks']}
+        title="Tasks"
+        actions={
+          <button onClick={() => onOpenNewTask()} className="ui-btn-primary">
             <Plus className="h-4 w-4" />
-            New Task
+            Create task
           </button>
-        </div>
-      </div>
-
-      {/* Hierarchy Scope Bar (Supervisors) */}
-      {isSupervisor && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SCOPES.map((sc) => {
-            const active = (filters.scope || 'all') === sc.id;
-            return (
-              <button
-                key={sc.id}
-                onClick={() => onChangeFilters({ scope: sc.id })}
-                className={`rounded-lg px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                {sc.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Tabs + Search + Filters */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {TABS.map((tab) => {
-              const active = filters.tab === tab.id;
+        }
+        tabs={
+          <>
+            {[
+              { id: 'list', label: 'List', icon: LayoutList },
+              { id: 'board', label: 'Board', icon: Kanban },
+            ].map((t) => {
+              const Icon = t.icon;
               return (
                 <button
-                  key={tab.id}
-                  onClick={() => onChangeFilters({ tab: tab.id })}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                  }`}
+                  key={t.id}
+                  onClick={() => setViewMode(t.id)}
+                  className={`ui-tab ${viewMode === t.id ? 'ui-tab-active' : ''}`}
                 >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    {tabCounts[tab.id]}
-                  </span>
+                  <Icon className="h-4 w-4" />
+                  {t.label}
+                </button>
+              );
+            })}
+          </>
+        }
+      />
+
+      {/* Toolbar */}
+      <div className="ui-card p-3 flex flex-wrap items-center gap-2.5">
+        <div className="relative w-full sm:w-56">
+          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={filters.search}
+            onChange={(e) => onChangeFilters({ search: e.target.value })}
+            placeholder="Search list..."
+            aria-label="Search tasks"
+            className="ui-input-sm pl-8 h-9"
+          />
+        </div>
+
+        {visibleAvatars.length > 1 && (
+          <div className="flex items-center -space-x-1.5 pl-1">
+            {visibleAvatars.map((u) => {
+              const active = filters.assigneeId === u.id;
+              return (
+                <button
+                  key={u.id}
+                  onClick={() => onChangeFilters({ assigneeId: active ? '' : u.id })}
+                  className={`relative rounded-full border-2 cursor-pointer transition-transform hover:-translate-y-0.5 hover:z-10 ${
+                    active ? 'border-indigo-500 ring-2 ring-indigo-500/20 z-10' : 'border-white dark:border-slate-900'
+                  }`}
+                  title={u.name}
+                  aria-pressed={active}
+                >
+                  <Avatar name={u.name} color={u.avatarColor || '#6366f1'} size="h-7 w-7 text-[10px]" title="" />
                 </button>
               );
             })}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:flex-initial">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={filters.search}
-                onChange={(e) => onChangeFilters({ search: e.target.value })}
-                placeholder="Search tasks, member, project..."
-                className="w-full sm:w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-              />
-            </div>
-
-            <button
-              onClick={() => setShowFilters((s) => !s)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                showFilters || hasActiveFilters
-                  ? 'border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Filter className="h-3.5 w-3.5" />
-              Filters
-            </button>
-
-            {hasActiveFilters && (
-              <button
-                onClick={onResetFilters}
-                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
-                title="Clear all filters"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Collapsible Filter Bar */}
-        {showFilters && (
-          <div className="ui-card p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs animate-pop-in">
-            <SelectDropdown
-              size="sm"
-              clearable
-              activeHighlight
-              icon={Building2}
-              value={filters.companyId}
-              onChange={(val) => onChangeFilters({ companyId: val, projectId: '' })}
-              options={companyFilterOptions}
-              ariaLabel="Filter by Company"
-              triggerClassName="w-full"
-            />
-
-            <SelectDropdown
-              size="sm"
-              clearable
-              activeHighlight
-              icon={Tags}
-              value={filters.categoryId}
-              onChange={(val) => onChangeFilters({ categoryId: val })}
-              options={categoryFilterOptions}
-              ariaLabel="Filter by Category"
-              triggerClassName="w-full"
-            />
-
-            <SelectDropdown
-              size="sm"
-              clearable
-              activeHighlight
-              icon={FolderKanban}
-              value={filters.projectId || ''}
-              onChange={(val) => onChangeFilters({ projectId: val })}
-              options={projectFilterOptions}
-              ariaLabel="Filter by Project"
-              triggerClassName="w-full"
-            />
-
-            <SelectDropdown
-              size="sm"
-              clearable
-              activeHighlight
-              icon={User}
-              value={filters.assigneeId || ''}
-              onChange={(val) => onChangeFilters({ assigneeId: val })}
-              options={assigneeFilterOptions}
-              ariaLabel="Filter by Team Member"
-              triggerClassName="w-full"
-            />
-
-            <SelectDropdown
-              size="sm"
-              clearable
-              activeHighlight
-              icon={Flag}
-              value={filters.priority}
-              onChange={(val) => onChangeFilters({ priority: val })}
-              options={priorityFilterOptions}
-              ariaLabel="Filter by Priority"
-              triggerClassName="w-full"
-            />
-
-            <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 shadow-2xs">
-              <span className="text-slate-400 font-medium">Assigned:</span>
-              <input
-                type="date"
-                value={filters.assignedDate}
-                onChange={(e) => onChangeFilters({ assignedDate: e.target.value })}
-                className="bg-transparent focus:outline-none text-xs text-slate-800 dark:text-slate-100"
-              />
-            </label>
-
-            <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 shadow-2xs">
-              <span className="text-slate-400 font-medium">Due:</span>
-              <input
-                type="date"
-                value={filters.dueDate}
-                onChange={(e) => onChangeFilters({ dueDate: e.target.value })}
-                className="bg-transparent focus:outline-none text-xs text-slate-800 dark:text-slate-100"
-              />
-            </label>
-
-            <SelectDropdown
-              size="sm"
-              icon={ArrowUpDown}
-              value={filters.sortBy}
-              onChange={(val) => onChangeFilters({ sortBy: val })}
-              options={sortOptions}
-              ariaLabel="Sort Tasks"
-              triggerClassName="w-full"
-            />
-          </div>
         )}
-      </div>
 
-      {/* Content Area */}
-      {viewMode === 'list' ? (
-        <div className="space-y-2.5">
-          {filteredTasks.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 py-14 text-center">
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                No tasks match your current filters
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Try clearing filters or create a new task above.
-              </p>
-            </div>
-          ) : (
-            filteredTasks.map((task) => {
-              const cat = catLookup[task.categoryId];
-              const comp = compLookup[task.companyId];
-              const proj = projLookup[task.projectId];
-              const assignee = userLookup[task.assigneeId];
-              const creator = userLookup[task.createdBy];
-              const prio = PRIORITY_META[task.priority] || PRIORITY_META.medium;
-              const status = STATUS_META[task.status] || STATUS_META.todo;
-              const overdue = isOverdue(task);
-              const done = task.status === 'done';
-              const subtasks = task.subtasks || [];
-              const subDone = subtasks.filter((s) => s.done).length;
-              const isExpanded = Boolean(expandedSubtasks[task.id]);
+        {isSupervisor && (
+          <SelectDropdown
+            size="sm"
+            activeHighlight={filters.scope !== 'all'}
+            value={filters.scope || 'all'}
+            onChange={(val) => onChangeFilters({ scope: val })}
+            options={scopeOptions}
+            ariaLabel="Task scope"
+          />
+        )}
 
-              return (
-                <div
-                  key={task.id}
-                  className={`rounded-2xl bg-white dark:bg-slate-900/95 border transition-all duration-200 p-4 shadow-xs hover:shadow-md hover:shadow-slate-900/[0.04] dark:hover:shadow-black/30 overflow-hidden border-l-4 ${
-                    overdue
-                      ? 'border-rose-300/80 dark:border-rose-900/70 border-l-rose-500'
-                      : task.priority === 'urgent'
-                      ? 'border-slate-200/80 dark:border-slate-800 hover:border-indigo-300/80 dark:hover:border-indigo-700 border-l-rose-500'
-                      : task.priority === 'high'
-                      ? 'border-slate-200/80 dark:border-slate-800 hover:border-indigo-300/80 dark:hover:border-indigo-700 border-l-amber-500'
-                      : done
-                      ? 'border-slate-200/70 dark:border-slate-800/70 border-l-emerald-500/70 opacity-85'
-                      : 'border-slate-200/80 dark:border-slate-800 hover:border-indigo-300/80 dark:hover:border-indigo-700 border-l-indigo-500/70'
+        <div className="flex flex-wrap items-center gap-1">
+          {TABS.map((tab) => {
+            const active = filters.tab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => onChangeFilters({ tab: tab.id })}
+                className={`inline-flex items-center gap-1.5 h-8 rounded-xl px-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500/20'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                {tab.label}
+                <span
+                  className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 min-w-0">
-                    <div className="flex items-start gap-3 flex-1 min-w-0">
-                      <button
-                        onClick={() => onToggleTaskDone(task)}
-                        className="mt-0.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer shrink-0"
-                        title={done ? 'Mark To Do' : 'Mark Complete'}
-                      >
-                        {renderStatusIcon(task)}
-                      </button>
+                  {tabCounts[tab.id]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <button
-                            onClick={() => onEditTask(task)}
-                            className={`text-left text-sm font-semibold break-words max-w-full cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 ${
-                              done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'
-                            }`}
-                          >
-                            {task.title}
-                          </button>
-                          <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold shrink-0 ${prio.badge}`}
-                          >
-                            {prio.label}
-                          </span>
-                        </div>
+        <div className="flex items-center gap-1.5 ml-auto">
+          <button
+            onClick={() => setShowFilters((s) => !s)}
+            className={`ui-btn ${
+              showFilters || hasActiveFilters
+                ? 'bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300'
+                : 'ui-btn-secondary'
+            }`}
+          >
+            <Filter className="h-3.5 w-3.5" />
+            Filter
+          </button>
+          {hasActiveFilters && (
+            <button onClick={onResetFilters} className="ui-btn-subtle">
+              Clear filters
+            </button>
+          )}
+        </div>
+      </div>
 
-                        {task.description && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 break-words">
-                            {task.description}
-                          </p>
-                        )}
+      {/* Collapsible Filter Bar */}
+      {showFilters && (
+        <div className="ui-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 animate-pop-in">
+          <SelectDropdown size="sm" clearable activeHighlight icon={Building2} value={filters.companyId}
+            onChange={(val) => onChangeFilters({ companyId: val, projectId: '' })}
+            options={companyFilterOptions} ariaLabel="Filter by Company" triggerClassName="w-full" />
+          <SelectDropdown size="sm" clearable activeHighlight icon={Tags} value={filters.categoryId}
+            onChange={(val) => onChangeFilters({ categoryId: val })}
+            options={categoryFilterOptions} ariaLabel="Filter by Category" triggerClassName="w-full" />
+          <SelectDropdown size="sm" clearable activeHighlight icon={FolderKanban} value={filters.projectId || ''}
+            onChange={(val) => onChangeFilters({ projectId: val })}
+            options={projectFilterOptions} ariaLabel="Filter by Project" triggerClassName="w-full" />
+          <SelectDropdown size="sm" clearable activeHighlight icon={User} value={filters.assigneeId || ''}
+            onChange={(val) => onChangeFilters({ assigneeId: val })}
+            options={assigneeFilterOptions} ariaLabel="Filter by Team Member" triggerClassName="w-full" />
+          <SelectDropdown size="sm" clearable activeHighlight icon={Flag} value={filters.priority}
+            onChange={(val) => onChangeFilters({ priority: val })}
+            options={priorityFilterOptions} ariaLabel="Filter by Priority" triggerClassName="w-full" />
+          <DatePicker size="sm" clearable activeHighlight prefix="Assigned" placeholder="Any date"
+            value={filters.assignedDate} onChange={(val) => onChangeFilters({ assignedDate: val })}
+            ariaLabel="Filter by assigned date" triggerClassName="w-full" />
+          <DatePicker size="sm" clearable activeHighlight prefix="Due" placeholder="Any date"
+            value={filters.dueDate} onChange={(val) => onChangeFilters({ dueDate: val })}
+            ariaLabel="Filter by due date" triggerClassName="w-full" />
+          <SelectDropdown size="sm" icon={ArrowUpDown} value={filters.sortBy}
+            onChange={(val) => onChangeFilters({ sortBy: val })}
+            options={sortOptions} ariaLabel="Sort Tasks" triggerClassName="w-full" />
+        </div>
+      )}
 
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                          {assignee && (
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                              <span
-                                className="h-4 w-4 rounded-full text-white text-[9px] flex items-center justify-center"
-                                style={{ backgroundColor: assignee.avatarColor || '#6366f1' }}
+      {viewMode === 'list' ? (
+        filteredTasks.length === 0 ? (
+          <div className="ui-card py-16 text-center">
+            <p className="font-display text-base font-bold text-slate-900 dark:text-white">No tasks were found</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Try changing or clearing your filters.</p>
+          </div>
+        ) : (
+          <div className="ui-card overflow-x-auto">
+            <table className="w-full min-w-[1200px] table-fixed text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th className="py-3 pl-4 pr-2 font-semibold">Summary</th>
+                  <th className="py-3 px-2 font-semibold w-36">Status</th>
+                  <th className="py-3 px-2 font-semibold w-40">Assignee</th>
+                  <th className="py-3 px-2 font-semibold w-28">Priority</th>
+                  <th className="py-3 px-2 font-semibold w-24">Assigned</th>
+                  <th className="py-3 px-2 font-semibold w-28">Due date</th>
+                  <th className="py-3 px-2 font-semibold w-48">Company</th>
+                  <th className="py-3 px-2 font-semibold w-24">Category</th>
+                  <th className="py-3 pl-2 pr-4 w-20"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTasks.map((task) => {
+                  const cat = catLookup[task.categoryId];
+                  const comp = compLookup[task.companyId];
+                  const proj = projLookup[task.projectId];
+                  const assignee = userLookup[task.assigneeId];
+                  const status = STATUS_META[task.status] || STATUS_META.todo;
+                  const done = task.status === 'done';
+                  const subtasks = task.subtasks || [];
+                  const subDone = subtasks.filter((s) => s.done).length;
+                  const isExpanded = Boolean(expandedSubtasks[task.id]);
+
+                  return (
+                    <React.Fragment key={task.id}>
+                      <tr className="group border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="py-3 pl-4 pr-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {subtasks.length > 0 ? (
+                              <button
+                                onClick={() => toggleSubtaskDrawer(task.id)}
+                                className="ui-icon-btn p-0.5"
+                                aria-label={isExpanded ? 'Collapse subtasks' : 'Expand subtasks'}
                               >
-                                {getInitials(assignee.name)}
-                              </span>
-                              {assignee.name}
-                            </span>
-                          )}
-
-                          {creator && creator.id !== assignee?.id && (
-                            <span className="text-[10px] text-slate-400">
-                              by {creator.name}
-                            </span>
-                          )}
-
-                          {cat && (
-                            <span
-                              className="inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold"
-                              style={{ backgroundColor: `${cat.color}18`, color: cat.color }}
+                                {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                              </button>
+                            ) : (
+                              <span className="w-5 shrink-0" />
+                            )}
+                            <TaskTypeIcon done={done} />
+                            <button
+                              onClick={() => onEditTask(task)}
+                              className={`truncate text-left text-[13px] font-medium hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors ${
+                                done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+                              }`}
+                              title={task.title}
                             >
+                              {task.title}
+                            </button>
+                            {subtasks.length > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-400 shrink-0 tabular-nums">
+                                <ListChecks className="h-3 w-3" />
+                                {subDone}/{subtasks.length}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-2">
+                          <SelectDropdown
+                            size="pill"
+                            value={task.status}
+                            onChange={(val) => onUpdateTask(task.id, { status: val })}
+                            options={statusPillOptions}
+                            ariaLabel="Task status"
+                            triggerClassName={`border ${status.badge}`}
+                          />
+                        </td>
+                        <td className="py-3 px-2">
+                          {assignee ? (
+                            <span className="flex items-center gap-2 min-w-0">
+                              <Avatar name={assignee.name} color={assignee.avatarColor || '#6366f1'} />
+                              <span className="truncate font-medium text-slate-800 dark:text-slate-200">{assignee.name}</span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">Unassigned</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-2">
+                          <PriorityIcon priority={task.priority} withLabel />
+                        </td>
+                        <td className="py-3 px-2 text-slate-600 dark:text-slate-400 tabular-nums">
+                          {task.assignedDate ? getRelativeDateLabel(task.assignedDate) : '—'}
+                        </td>
+                        <td className="py-3 px-2 text-slate-600 dark:text-slate-400 tabular-nums">{renderDue(task)}</td>
+                        <td className="py-3 px-2">
+                          {comp ? (
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="h-5 w-5 rounded-md shrink-0 flex items-center justify-center text-[10px] font-bold text-white"
+                                style={{ backgroundColor: comp.color }}
+                              >
+                                {comp.name.charAt(0).toUpperCase()}
+                              </span>
+                              <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                                {comp.name}
+                                {proj && <span className="text-slate-400 font-normal"> / {proj.name}</span>}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium">Standalone POC</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-2">
+                          {cat && (
+                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+                              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }} />
                               {cat.name}
                             </span>
                           )}
-
-                          {comp ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300">
-                              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: comp.color }} />
-                              {comp.name}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                              Standalone POC
-                            </span>
-                          )}
-
-                          {proj && (
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 text-[11px] font-medium">
-                              <FolderKanban className="h-3 w-3" />
-                              {proj.name}
-                            </span>
-                          )}
-
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                            <Clock className="h-3 w-3 text-sky-500" />
-                            Assigned:{' '}
-                            <strong className="font-medium text-slate-700 dark:text-slate-300">
-                              {getRelativeDateLabel(task.assignedDate)}
-                            </strong>
-                          </span>
-
-                          <span
-                            className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-                              overdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            <Calendar className="h-3 w-3" />
-                            Due: <strong>{getRelativeDateLabel(task.dueDate)}</strong>
-                            {overdue && ' (Overdue)'}
-                          </span>
-
-                          {subtasks.length > 0 && (
-                            <button
-                              onClick={() => toggleSubtaskDrawer(task.id)}
-                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-                            >
-                              {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                              <ListChecks className="h-3 w-3" />
-                              {subDone}/{subtasks.length}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Right actions */}
-                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-start pt-1 sm:pt-0">
-                      <SelectDropdown
-                        size="pill"
-                        align="right"
-                        value={task.status}
-                        onChange={(val) => onUpdateTask(task.id, { status: val })}
-                        options={statusPillOptions}
-                        ariaLabel="Task status"
-                        triggerClassName={`border ${status.badge}`}
-                      />
-
-                      <button
-                        onClick={() => onEditTask(task)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        title="Edit task"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-
-                      {canDelete(task) && (
-                        <button
-                          onClick={() => onDeleteTask(task.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title="Delete task"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Subtasks Drawer */}
-                  {isExpanded && subtasks.length > 0 && (
-                    <div className="mt-3 ml-8 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                      {subtasks.map((sub) => (
-                        <label
-                          key={sub.id}
-                          className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer hover:text-slate-900 dark:hover:text-white"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={Boolean(sub.done)}
-                            onChange={() => handleToggleSubtask(task, sub.id)}
-                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                          />
-                          <span className={sub.done ? 'line-through text-slate-400' : ''}>{sub.title}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      ) : (
-        /* Kanban Board View */
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {['todo', 'in_progress', 'done'].map((statusKey) => {
-            const meta = STATUS_META[statusKey];
-            const colTasks = filteredTasks.filter((t) => t.status === statusKey);
-
-            return (
-              <div
-                key={statusKey}
-                className="rounded-2xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 p-3.5 flex flex-col gap-3 min-h-80"
-              >
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                      {meta.label}
-                    </h3>
-                  </div>
-                  <span className="rounded-full bg-white dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    {colTasks.length}
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {colTasks.map((task) => {
-                    const cat = catLookup[task.categoryId];
-                    const comp = compLookup[task.companyId];
-                    const proj = projLookup[task.projectId];
-                    const assignee = userLookup[task.assigneeId];
-                    const prio = PRIORITY_META[task.priority] || PRIORITY_META.medium;
-                    const overdue = isOverdue(task);
-
-                    return (
-                      <div
-                        key={task.id}
-                        className="ui-card-interactive p-3.5 space-y-2.5 hover:border-indigo-300 dark:hover:border-indigo-700"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${prio.badge}`}
-                          >
-                            {prio.label}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => onEditTask(task)}
-                              className="p-1 text-slate-400 hover:text-indigo-600 cursor-pointer"
-                              title="Edit"
-                            >
+                        </td>
+                        <td className="py-3 pl-2 pr-4">
+                          <div className="flex items-center justify-end gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <button onClick={() => onEditTask(task)} className="ui-icon-btn" title="Edit task" aria-label="Edit task">
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             {canDelete(task) && (
                               <button
                                 onClick={() => onDeleteTask(task.id)}
-                                className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                                title="Delete"
+                                className="ui-icon-btn hover:text-rose-600"
+                                title="Delete task"
+                                aria-label="Delete task"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             )}
                           </div>
-                        </div>
+                        </td>
+                      </tr>
+                      {isExpanded &&
+                        subtasks.map((sub) => (
+                          <tr key={sub.id} className="border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-800/30">
+                            <td colSpan={9} className="py-2 pl-[4.5rem] pr-4">
+                              <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(sub.done)}
+                                  onChange={() => handleToggleSubtask(task, sub.id)}
+                                  className="ui-checkbox"
+                                />
+                                <span className={sub.done ? 'line-through text-slate-400' : ''}>{sub.title}</span>
+                              </label>
+                            </td>
+                          </tr>
+                        ))}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : (
+        /* Board View */
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          {['todo', 'in_progress', 'done'].map((statusKey) => {
+            const meta = STATUS_META[statusKey];
+            const colTasks = filteredTasks.filter((t) => t.status === statusKey);
+            const isTarget = dragOverCol === statusKey;
 
+            return (
+              <div
+                key={statusKey}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverCol !== statusKey) setDragOverCol(statusKey);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setDragOverCol(null);
+                }}
+                onDrop={(e) => handleDrop(e, statusKey)}
+                className={`rounded-2xl p-3 min-h-[28rem] flex flex-col gap-2.5 border transition-all ${
+                  isTarget
+                    ? 'bg-indigo-50/70 dark:bg-indigo-500/10 border-dashed border-indigo-400 dark:border-indigo-500'
+                    : 'bg-slate-100/70 dark:bg-slate-900/50 border-slate-200/70 dark:border-slate-800/70'
+                }`}
+              >
+                <div className="flex items-center gap-2 px-1 pt-0.5 pb-1">
+                  <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">{meta.label}</h3>
+                  <span className="rounded-full bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 px-2 py-px text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                    {colTasks.length}
+                  </span>
+                  {statusKey === 'done' && <Check className="h-4 w-4 text-emerald-500 ml-auto" />}
+                </div>
+
+                {colTasks.map((task) => {
+                  const comp = compLookup[task.companyId];
+                  const proj = projLookup[task.projectId];
+                  const assignee = userLookup[task.assigneeId];
+                  const subtasks = task.subtasks || [];
+                  const subDone = subtasks.filter((s) => s.done).length;
+
+                  return (
+                    <div
+                      key={task.id}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData('text/plain', task.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      onDragEnd={() => setDragOverCol(null)}
+                      onClick={() => onEditTask(task)}
+                      className="group relative ui-raised p-3.5 space-y-3 cursor-pointer active:cursor-grabbing"
+                    >
+                      <p
+                        className={`text-[13px] font-medium pr-12 break-words leading-snug ${
+                          task.status === 'done' ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {task.title}
+                      </p>
+
+                      <div className="absolute top-2.5 right-2.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <button
-                          onClick={() => onEditTask(task)}
-                          className={`text-left text-sm font-semibold block w-full cursor-pointer ${
-                            task.status === 'done'
-                              ? 'line-through text-slate-400'
-                              : 'text-slate-800 dark:text-slate-100'
-                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditTask(task);
+                          }}
+                          className="ui-icon-btn p-1 bg-white/90 dark:bg-slate-800"
+                          title="Edit"
+                          aria-label="Edit task"
                         >
-                          {task.title}
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
+                        {canDelete(task) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteTask(task.id);
+                            }}
+                            className="ui-icon-btn p-1 bg-white/90 dark:bg-slate-800 hover:text-rose-600"
+                            title="Delete"
+                            aria-label="Delete task"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
 
+                      {(comp || proj) && (
                         <div className="flex flex-wrap gap-1.5">
-                          {assignee && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-200">
-                              <span
-                                className="h-3.5 w-3.5 rounded-full text-white text-[8px] flex items-center justify-center"
-                                style={{ backgroundColor: assignee.avatarColor || '#6366f1' }}
-                              >
-                                {getInitials(assignee.name)}
-                              </span>
-                              {assignee.name}
-                            </span>
-                          )}
-                          {cat && (
+                          {comp && (
                             <span
-                              className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-                              style={{ backgroundColor: `${cat.color}18`, color: cat.color }}
+                              className="ui-lozenge"
+                              style={{ backgroundColor: `${comp.color}18`, color: comp.color }}
                             >
-                              {cat.name}
-                            </span>
-                          )}
-                          {comp ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
-                              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: comp.color }} />
                               {comp.name}
-                            </span>
-                          ) : (
-                            <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                              Standalone POC
                             </span>
                           )}
                           {proj && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 text-[10px] font-medium">
-                              <FolderKanban className="h-2.5 w-2.5" />
+                            <span className="ui-lozenge bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                               {proj.name}
                             </span>
                           )}
                         </div>
+                      )}
+                      {!comp && (
+                        <span className="ui-lozenge bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          Standalone POC
+                        </span>
+                      )}
 
-                        <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-                          <span className={overdue ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-400'}>
-                            Due {getRelativeDateLabel(task.dueDate)}
-                          </span>
-                          <SelectDropdown
-                            size="pill"
-                            align="right"
-                            value={task.status}
-                            onChange={(val) => onUpdateTask(task.id, { status: val })}
-                            options={statusPillOptions}
-                            ariaLabel="Task status"
-                            triggerClassName={`border ${STATUS_META[task.status]?.badge || ''}`}
-                          />
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <TaskTypeIcon done={task.status === 'done'} />
+                          <PriorityIcon priority={task.priority} />
+                          {task.dueDate && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                                isOverdue(task)
+                                  ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 font-semibold'
+                                  : ''
+                              }`}
+                            >
+                              <CalendarDays className="h-3 w-3" />
+                              {getRelativeDateLabel(task.dueDate)}
+                            </span>
+                          )}
+                          {subtasks.length > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[11px] tabular-nums">
+                              <ListChecks className="h-3.5 w-3.5" />
+                              {subDone}/{subtasks.length}
+                            </span>
+                          )}
                         </div>
+                        {assignee && (
+                          <Avatar name={assignee.name} color={assignee.avatarColor || '#6366f1'} />
+                        )}
                       </div>
-                    );
-                  })}
-                  {colTasks.length === 0 && (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 py-8 text-center text-xs text-slate-400">
-                      No tasks
                     </div>
-                  )}
-                </div>
+                  );
+                })}
+
+                {statusKey === 'todo' && (
+                  <button
+                    onClick={() => onOpenNewTask()}
+                    className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add task
+                  </button>
+                )}
               </div>
             );
           })}

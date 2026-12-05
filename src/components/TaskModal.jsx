@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Calendar, Clock, History, FolderKanban, UserCheck } from 'lucide-react';
+import { X, Plus, Trash2, History, FolderKanban } from 'lucide-react';
 import { getTodayStr, offsetDateStr, formatDateTime } from '../utils/date';
 import {
   PRIORITY_META,
@@ -11,6 +11,8 @@ import {
 } from '../utils/constants';
 import EntitySelect, { resolveCompanyIdForCategory } from './EntitySelect';
 import SelectDropdown from './SelectDropdown';
+import { PriorityIcon } from './JiraIcons';
+import DatePicker from './DatePicker';
 
 export default function TaskModal({
   isOpen,
@@ -52,6 +54,15 @@ export default function TaskModal({
       (assignableSet.size === 0 || assignableSet.has(u.id))
   );
   const canManageProjects = ['admin', 'manager', 'team_leader'].includes(currentUser?.role);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleEsc(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -198,6 +209,14 @@ export default function TaskModal({
     avatar: { name: u.name, color: u.avatarColor || '#6366f1' },
   }));
 
+  const priorityDropdownOptions = Object.entries(PRIORITY_META)
+    .sort((x, y) => y[1].weight - x[1].weight)
+    .map(([key, meta]) => ({
+      value: key,
+      label: meta.label,
+      leading: <PriorityIcon priority={key} />,
+    }));
+
   const statusDropdownOptions = Object.entries(STATUS_META).map(([key, meta]) => ({
     value: key,
     label: meta.label,
@@ -206,32 +225,37 @@ export default function TaskModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up max-h-[92vh] flex flex-col">
+      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 shrink-0">
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            {initialTask ? 'Edit Team Task' : 'Create Team Task'}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 shrink-0">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            {initialTask ? 'Edit Task' : 'Create Task'}
           </h2>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            aria-label="Close"
+            className="ui-icon-btn"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1 min-h-0">
+        <form onSubmit={handleSubmit} className="px-6 pt-1 pb-6 space-y-5 overflow-y-auto flex-1 min-h-0">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Required fields are marked with an asterisk <span className="text-rose-600">*</span>
+          </p>
+
           {formError && (
-            <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-900 px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400">
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
               {formError}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Task Title *
+            <label className="ui-label">
+              Summary <span className="text-rose-600">*</span>
             </label>
             <input
               type="text"
@@ -245,8 +269,8 @@ export default function TaskModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Description / Deliverables
+            <label className="ui-label">
+              Description
             </label>
             <textarea
               rows={2}
@@ -260,7 +284,7 @@ export default function TaskModal({
           {/* Category & Company / Standalone POC */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <label className="ui-label">
                 Category
               </label>
               <div className="grid grid-cols-2 gap-1.5">
@@ -271,10 +295,10 @@ export default function TaskModal({
                       key={c.id}
                       type="button"
                       onClick={() => handleCategoryChange(c.id)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                      className={`flex items-center gap-2 h-10 rounded-xl border px-3 text-xs font-semibold transition-all cursor-pointer ${
                         active
-                          ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500/30'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 ring-3 ring-indigo-500/15'
+                          : 'border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
@@ -286,7 +310,7 @@ export default function TaskModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <label className="ui-label">
                 {entityConfig.label}
               </label>
               <EntitySelect
@@ -296,7 +320,7 @@ export default function TaskModal({
                 value={companyId}
                 onChange={handleCompanyChange}
               />
-              <p className="mt-1.5 text-[11px] text-slate-400">
+              <p className="ui-hint">
                 {entityConfig.allowsStandalone
                   ? 'POC can be standalone or linked to a Company.'
                   : 'Company tasks require selecting a Company.'}
@@ -306,17 +330,16 @@ export default function TaskModal({
 
           {/* Optional Project Layer & Assignee */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 p-3.5 space-y-2">
+            <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <FolderKanban className="h-3.5 w-3.5 text-indigo-500" />
-                  Project <span className="font-normal lowercase text-slate-400">(optional)</span>
+                <label className="ui-label mb-0">
+                  Project <span className="font-normal text-slate-500">(optional)</span>
                 </label>
                 {companyId && canManageProjects && onCreateProject && (
                   <button
                     type="button"
                     onClick={() => setShowQuickProject((s) => !s)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
                   >
                     <Plus className="h-3 w-3" />
                     {showQuickProject ? 'Cancel' : 'New'}
@@ -347,12 +370,12 @@ export default function TaskModal({
                       }
                     }}
                     placeholder="New project name..."
-                    className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white"
+                    className="ui-input-sm flex-1"
                   />
                   <button
                     type="button"
                     onClick={handleQuickCreateProject}
-                    className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                    className="ui-btn-primary px-3"
                   >
                     Add
                   </button>
@@ -360,11 +383,8 @@ export default function TaskModal({
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 p-3.5 space-y-2">
-              <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <UserCheck className="h-3.5 w-3.5 text-emerald-500" />
-                Assign To
-              </label>
+            <div className="space-y-1">
+              <label className="ui-label mb-0">Assignee</label>
               <SelectDropdown
                 value={assigneeId}
                 onChange={setAssigneeId}
@@ -373,7 +393,7 @@ export default function TaskModal({
                 ariaLabel="Assign To"
                 triggerClassName="w-full"
               />
-              <p className="text-[11px] text-slate-400">
+              <p className="ui-hint mt-0">
                 {canAssignAdmin
                   ? 'Assign this task to any active team member.'
                   : 'Assign to Managers, Team Leaders, or Video Editors.'}
@@ -382,17 +402,14 @@ export default function TaskModal({
           </div>
 
           {/* Assigned Date & Due Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-4">
-            <div className="space-y-2">
-              <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <Clock className="h-3.5 w-3.5 text-sky-500" />
-                Assigned Date
-              </label>
-              <input
-                type="date"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="ui-label mb-0">Assigned date</label>
+              <DatePicker
                 value={assignedDate}
-                onChange={(e) => setAssignedDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
+                onChange={(v) => setAssignedDate(v || getTodayStr())}
+                ariaLabel="Assigned date"
+                triggerClassName="w-full"
               />
               <div className="flex flex-wrap gap-1">
                 {datePresets.map((p) => (
@@ -400,10 +417,10 @@ export default function TaskModal({
                     key={p.label}
                     type="button"
                     onClick={() => setAssignedDate(p.value)}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                    className={`ui-chip ${
                       assignedDate === p.value
-                        ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
-                        : 'bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                        ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-950/[0.06] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     {p.label}
@@ -412,16 +429,13 @@ export default function TaskModal({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <Calendar className="h-3.5 w-3.5 text-indigo-500" />
-                Due Date
-              </label>
-              <input
-                type="date"
+            <div className="space-y-1.5">
+              <label className="ui-label mb-0">Due date</label>
+              <DatePicker
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
+                onChange={(v) => setDueDate(v || getTodayStr())}
+                ariaLabel="Due date"
+                triggerClassName="w-full"
               />
               <div className="flex flex-wrap gap-1">
                 {datePresets.map((p) => (
@@ -429,10 +443,10 @@ export default function TaskModal({
                     key={p.label}
                     type="button"
                     onClick={() => setDueDate(p.value)}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                    className={`ui-chip ${
                       dueDate === p.value
-                        ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
-                        : 'bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                        ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-950/[0.06] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     {p.label}
@@ -445,29 +459,20 @@ export default function TaskModal({
           {/* Priority & Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <label className="ui-label">
                 Priority
               </label>
-              <div className="grid grid-cols-4 gap-1.5">
-                {Object.entries(PRIORITY_META).map(([key, meta]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setPriority(key)}
-                    className={`rounded-xl border py-2 text-xs font-semibold transition-all cursor-pointer ${
-                      priority === key
-                        ? `${meta.badge} ring-2 ring-indigo-500/30`
-                        : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    {meta.label}
-                  </button>
-                ))}
-              </div>
+              <SelectDropdown
+                value={priority}
+                onChange={setPriority}
+                options={priorityDropdownOptions}
+                ariaLabel="Priority"
+                triggerClassName="w-full"
+              />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <label className="ui-label">
                 Status
               </label>
               <SelectDropdown
@@ -482,8 +487,8 @@ export default function TaskModal({
 
           {/* Subtasks */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Checklist / Subtasks ({subtasks.length})
+            <label className="ui-label mb-0">
+              Subtasks ({subtasks.length})
             </label>
             <div className="flex gap-2">
               <input
@@ -497,12 +502,12 @@ export default function TaskModal({
                   }
                 }}
                 placeholder="Add a subtask step..."
-                className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                className="ui-input-sm flex-1"
               />
               <button
                 type="button"
                 onClick={addSubtask}
-                className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="ui-btn-soft px-3"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -513,11 +518,12 @@ export default function TaskModal({
                 {subtasks.map((sub) => (
                   <div
                     key={sub.id}
-                    className="flex items-center justify-between rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 text-xs"
+                    className="group flex items-center justify-between rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/30 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                   >
                     <label className="flex items-center gap-2 cursor-pointer flex-1">
                       <input
                         type="checkbox"
+                        className="ui-checkbox"
                         checked={Boolean(sub.done)}
                         onChange={() =>
                           setSubtasks((prev) =>
@@ -532,7 +538,7 @@ export default function TaskModal({
                     <button
                       type="button"
                       onClick={() => setSubtasks((prev) => prev.filter((s) => s.id !== sub.id))}
-                      className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                      className="rounded-md p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 opacity-60 group-hover:opacity-100 transition cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -545,7 +551,7 @@ export default function TaskModal({
           {/* Per-Task History */}
           {initialTask && taskHistory.length > 0 && (
             <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <label className="ui-label mb-0">
                 <History className="h-3.5 w-3.5 text-indigo-500" />
                 Task Audit History ({taskHistory.length})
               </label>
@@ -591,20 +597,20 @@ export default function TaskModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="ui-btn-subtle"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 cursor-pointer"
+              className="ui-btn-primary px-5"
             >
-              {saving ? 'Saving...' : initialTask ? 'Save Changes' : 'Create Task'}
+              {saving ? 'Saving...' : initialTask ? 'Save' : 'Create'}
             </button>
           </div>
         </form>

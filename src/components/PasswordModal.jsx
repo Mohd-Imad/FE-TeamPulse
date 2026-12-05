@@ -40,7 +40,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
       <div className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
           <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
           )}
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            <label className="ui-label">
               Current Password
             </label>
             <PasswordInput
@@ -77,7 +77,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            <label className="ui-label">
               New Password (min 6 chars)
             </label>
             <PasswordInput
@@ -89,7 +89,7 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            <label className="ui-label">
               Confirm New Password
             </label>
             <PasswordInput
@@ -104,14 +104,14 @@ export default function PasswordModal({ isOpen, onClose, onSuccess }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="ui-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+              className="ui-btn-primary"
             >
               {saving ? 'Updating...' : 'Update Password'}
             </button>

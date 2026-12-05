@@ -10,8 +10,10 @@ import {
   FolderKanban,
   Users,
 } from 'lucide-react';
-import { getMonthGrid, getTodayStr, formatShortDate } from '../utils/date';
-import { PRIORITY_META, ROLE_META, getInitials } from '../utils/constants';
+import { Breadcrumb } from './PageHeader';
+import { PriorityIcon } from './JiraIcons';
+import { getMonthGrid, getTodayStr, formatShortDate, formatWeekdayLong } from '../utils/date';
+import { ROLE_META, getInitials } from '../utils/constants';
 import SelectDropdown from './SelectDropdown';
 
 export default function CalendarView({
@@ -104,8 +106,9 @@ export default function CalendarView({
     <div className="space-y-5 animate-fade-up">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Schedule &amp; Dates
+          <Breadcrumb crumbs={['Calendar']} />
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+            Calendar
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Visualize team assigned dates and deadlines across Companies &amp; POCs.
@@ -127,7 +130,7 @@ export default function CalendarView({
             />
           )}
 
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200/70 dark:border-slate-700 text-xs">
+          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 p-1 text-xs">
             {[
               { id: 'due', label: 'Due Date' },
               { id: 'assigned', label: 'Assigned Date' },
@@ -136,10 +139,10 @@ export default function CalendarView({
               <button
                 key={m.id}
                 onClick={() => setDateMode(m.id)}
-                className={`rounded-lg px-3 py-1.5 font-semibold transition-all cursor-pointer ${
+                className={`rounded-lg h-7 px-3 font-semibold transition-all cursor-pointer ${
                   dateMode === m.id
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 {m.label}
@@ -152,8 +155,11 @@ export default function CalendarView({
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 ui-card p-4 sm:p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">{monthTitle}</h2>
-            <div className="flex items-center gap-1.5">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              {monthTitle.split(' ')[0]}{' '}
+              <span className="font-semibold text-slate-400 dark:text-slate-500">{monthTitle.split(' ')[1]}</span>
+            </h2>
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => {
                   const d = new Date();
@@ -161,103 +167,101 @@ export default function CalendarView({
                   setMonth(d.getMonth());
                   setSelectedDate(todayStr);
                 }}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="ui-btn-secondary px-3 py-1.5"
               >
                 Today
               </button>
-              <button
-                onClick={prevMonth}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                onClick={nextMonth}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xs">
+                <button onClick={prevMonth} aria-label="Previous month" className="ui-icon-btn rounded-r-none">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="h-5 w-px bg-slate-200 dark:bg-slate-700" />
+                <button onClick={nextMonth} aria-label="Next month" className="ui-icon-btn rounded-l-none">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 pb-2">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d}>{d}</div>
+          <div className="grid grid-cols-7 gap-1.5 pb-2">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
+              <div
+                key={d}
+                className={`px-2 text-[11px] font-semibold uppercase tracking-wider ${
+                  i === 0 || i === 6 ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 dark:text-slate-500'
+                }`}
+              >
+                {d}
+              </div>
             ))}
           </div>
 
           <div className="grid grid-cols-7 gap-1.5">
-            {cells.map((cell) => {
+            {cells.map((cell, idx) => {
               const items = tasksByDate[cell.dateStr] || [];
               const isToday = cell.dateStr === todayStr;
               const isSelected = cell.dateStr === selectedDate;
+              const isWeekend = idx % 7 === 0 || idx % 7 === 6;
 
-              const memberFilterOptions = [
-    { value: '', label: 'All Visible Members' },
-    ...filterableUsers.map((u) => ({
-      value: u.id,
-      label: u.name,
-      badge: ROLE_META[u.role]?.label || u.role,
-      badgeClass: ROLE_META[u.role]?.badge,
-      avatar: { name: u.name, color: u.avatarColor || '#6366f1' },
-    })),
-  ];
-
-  return (
+              return (
                 <button
                   key={cell.dateStr}
                   onClick={() => setSelectedDate(cell.dateStr)}
-                  className={`min-h-20 sm:min-h-24 rounded-xl border p-1.5 text-left flex flex-col justify-between transition-all cursor-pointer ${
+                  className={`group min-h-20 sm:min-h-26 rounded-xl border p-1.5 text-left flex flex-col transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-500/10 ring-2 ring-indigo-500/20'
-                      : 'border-slate-200/70 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  } ${!cell.inCurrentMonth ? 'opacity-40' : ''}`}
+                      ? 'border-indigo-400 dark:border-indigo-500 bg-indigo-50/60 dark:bg-indigo-500/10 ring-2 ring-indigo-500/15'
+                      : !cell.inCurrentMonth
+                      ? 'border-transparent bg-slate-50/60 dark:bg-slate-800/20'
+                      : isWeekend
+                      ? 'border-slate-200/60 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 hover:border-slate-300 dark:hover:border-slate-700'
+                      : 'border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-2xs'
+                  }`}
                 >
                   <div className="flex items-center justify-between w-full">
                     <span
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                        isToday ? 'bg-indigo-600 text-white' : 'text-slate-700 dark:text-slate-200'
+                      className={`inline-flex h-6 min-w-6 px-1 items-center justify-center rounded-lg text-xs font-semibold tabular-nums ${
+                        isToday
+                          ? 'bg-indigo-600 text-white'
+                          : !cell.inCurrentMonth
+                          ? 'text-slate-300 dark:text-slate-600'
+                          : 'text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       {cell.dayNumber}
                     </span>
-                    {items.length > 0 && <span className="text-[10px] font-bold text-slate-400">{items.length}</span>}
+                    {items.length > 0 && (
+                      <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                        {items.length}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="space-y-1 w-full mt-1">
+                  <div className={`space-y-1 w-full mt-1.5 ${!cell.inCurrentMonth ? 'opacity-50' : ''}`}>
                     {items.slice(0, 2).map(({ task, kinds }) => {
                       const comp = compLookup[task.companyId];
-                      const memberFilterOptions = [
-    { value: '', label: 'All Visible Members' },
-    ...filterableUsers.map((u) => ({
-      value: u.id,
-      label: u.name,
-      badge: ROLE_META[u.role]?.label || u.role,
-      badgeClass: ROLE_META[u.role]?.badge,
-      avatar: { name: u.name, color: u.avatarColor || '#6366f1' },
-    })),
-  ];
-
-  return (
+                      return (
                         <div
                           key={task.id}
-                          className={`truncate rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                          className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-4 ${
                             task.status === 'done'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 line-through'
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                               : kinds.includes('due')
-                              ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
-                              : 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                              ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                              : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
                           }`}
-                          style={{
-                            borderLeft: comp ? `2px solid ${comp.color}` : undefined,
-                          }}
                         >
-                          {task.title}
+                          <span
+                            className="h-1.5 w-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: comp?.color || '#10b981' }}
+                          />
+                          <span className={`truncate ${task.status === 'done' ? 'line-through' : ''}`}>{task.title}</span>
                         </div>
                       );
                     })}
                     {items.length > 2 && (
-                      <div className="text-[10px] font-medium text-slate-400 px-1">+{items.length - 2} more</div>
+                      <div className="text-[10px] font-semibold text-slate-400 group-hover:text-indigo-500 px-1.5">
+                        +{items.length - 2} more
+                      </div>
                     )}
                   </div>
                 </button>
@@ -267,20 +271,23 @@ export default function CalendarView({
         </div>
 
         {/* Selected Date Agenda Drawer */}
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
+        <div className="ui-card p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Selected Date
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  {selectedDate === todayStr ? 'Today' : formatWeekdayLong(selectedDate)}
                 </p>
                 <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                  {formatShortDate(selectedDate)} ({selectedDate})
+                  {formatShortDate(selectedDate)}
+                  <span className="ml-1.5 text-sm font-semibold text-slate-400">
+                    · {selectedEntries.length} {selectedEntries.length === 1 ? 'task' : 'tasks'}
+                  </span>
                 </h3>
               </div>
               <button
                 onClick={() => onOpenNewTask({ assignedDate: selectedDate, dueDate: selectedDate })}
-                className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="ui-btn-primary px-3 py-1.5"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -300,7 +307,6 @@ export default function CalendarView({
                   const comp = compLookup[task.companyId];
                   const proj = projLookup[task.projectId];
                   const assignee = userLookup[task.assigneeId];
-                  const prio = PRIORITY_META[task.priority] || PRIORITY_META.medium;
                   const done = task.status === 'done';
 
                   const memberFilterOptions = [
@@ -317,7 +323,7 @@ export default function CalendarView({
   return (
                     <div
                       key={task.id}
-                      className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2"
+                      className="rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 space-y-2 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                     >
                       <div className="flex items-start gap-2.5">
                         <button
@@ -361,9 +367,7 @@ export default function CalendarView({
                                 {k === 'due' ? 'Due Date' : 'Assigned'}
                               </span>
                             ))}
-                            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${prio.badge}`}>
-                              {prio.label}
-                            </span>
+                            <PriorityIcon priority={task.priority} className="h-3.5 w-3.5" />
                             {comp ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
                                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: comp.color }} />

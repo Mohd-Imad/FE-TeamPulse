@@ -12,6 +12,7 @@ import {
   UserX,
   Building2,
 } from 'lucide-react';
+import { Breadcrumb } from './PageHeader';
 import { ROLE_META, COLOR_PALETTE, getInitials } from '../utils/constants';
 import SelectDropdown from './SelectDropdown';
 import PasswordInput from './PasswordInput';
@@ -44,7 +45,7 @@ function HierarchyNode({ node, depth = 0, tasksByUser, currentUserId }) {
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="h-9 w-9 rounded-xl text-white text-xs font-bold flex items-center justify-center shrink-0"
+            className="h-9 w-9 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0"
             style={{ backgroundColor: node.avatarColor || '#6366f1' }}
           >
             {getInitials(node.name)}
@@ -259,8 +260,9 @@ export default function TeamView({
       <div className="space-y-6 animate-fade-up">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Team &amp; Reporting Hierarchy
+          <Breadcrumb crumbs={['Team & hierarchy']} />
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+            Team &amp; Hierarchy
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Role structure: Admin &rarr; Manager &rarr; Team Leader &rarr; Video Editor.
@@ -269,7 +271,7 @@ export default function TeamView({
         {isAdmin && (
           <button
             onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 cursor-pointer"
+            className="ui-btn-primary"
           >
             <Plus className="h-4 w-4" /> Add Team Member
           </button>
@@ -360,7 +362,7 @@ export default function TeamView({
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-2.5">
                         <div
-                          className="h-8 w-8 rounded-lg text-white text-[11px] font-bold flex items-center justify-center shrink-0"
+                          className="h-8 w-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0"
                           style={{ backgroundColor: u.avatarColor || '#6366f1' }}
                         >
                           {getInitials(u.name)}
@@ -398,7 +400,7 @@ export default function TeamView({
                               }
                             }}
                             placeholder="Set team name..."
-                            className="w-32 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] text-slate-800 dark:text-white focus:outline-none"
+                            className="ui-input-sm w-36 rounded-lg px-2 py-1 text-[11px]"
                           />
                           <button
                             type="button"
@@ -517,7 +519,7 @@ export default function TeamView({
       {/* Add / Edit Member Modal (Admin) */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={closeModal} />
+          <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={closeModal} />
           <div className="relative z-10 w-full max-w-xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 shrink-0">
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -546,7 +548,7 @@ export default function TeamView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Full Name *
                   </label>
                   <input
@@ -560,7 +562,7 @@ export default function TeamView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Username *
                   </label>
                   <input
@@ -577,7 +579,7 @@ export default function TeamView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Email *
                   </label>
                   <input
@@ -591,7 +593,7 @@ export default function TeamView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     {editingUser ? 'Reset Password (optional)' : 'Initial Password *'}
                   </label>
                   <PasswordInput
@@ -608,7 +610,7 @@ export default function TeamView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Hierarchy Role
                   </label>
                   <SelectDropdown
@@ -620,7 +622,7 @@ export default function TeamView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Reports To (Manager / Lead)
                   </label>
                   <SelectDropdown
@@ -635,7 +637,7 @@ export default function TeamView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Job Title
                   </label>
                   <input
@@ -647,7 +649,7 @@ export default function TeamView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  <label className="ui-label">
                     Team Name
                   </label>
                   <input
@@ -734,14 +736,14 @@ export default function TeamView({
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="ui-btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="ui-btn-primary"
                 >
                   {saving ? 'Saving...' : editingUser ? 'Save Member' : 'Create Member'}
                 </button>

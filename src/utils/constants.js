@@ -1,26 +1,30 @@
 export const PRIORITY_META = {
   urgent: {
     label: 'Urgent',
-    badge: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
-    dot: 'bg-rose-500',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+    dot: 'bg-rose-600',
+    iconClass: 'text-rose-600 dark:text-rose-400',
     weight: 4,
   },
   high: {
     label: 'High',
-    badge: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
-    dot: 'bg-amber-500',
+    badge: 'bg-orange-50 text-orange-700 border-orange-200/70 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30',
+    dot: 'bg-orange-500',
+    iconClass: 'text-orange-500 dark:text-orange-400',
     weight: 3,
   },
   medium: {
     label: 'Medium',
-    badge: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
-    dot: 'bg-sky-500',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+    dot: 'bg-amber-500',
+    iconClass: 'text-amber-500 dark:text-amber-400',
     weight: 2,
   },
   low: {
     label: 'Low',
-    badge: 'bg-slate-500/12 text-slate-600 dark:text-slate-400 border-slate-500/25',
-    dot: 'bg-slate-400',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
+    dot: 'bg-indigo-500',
+    iconClass: 'text-indigo-500 dark:text-indigo-400',
     weight: 1,
   },
 };
@@ -29,17 +33,19 @@ export const STATUS_META = {
   todo: {
     label: 'To Do',
     badge:
-      'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+      'bg-slate-100 text-slate-700 border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
     dot: 'bg-slate-400',
   },
   in_progress: {
     label: 'In Progress',
-    badge: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 border-indigo-500/25',
+    badge:
+      'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
     dot: 'bg-indigo-500',
   },
   done: {
     label: 'Done',
-    badge: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    badge:
+      'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
     dot: 'bg-emerald-500',
   },
 };
@@ -49,28 +55,28 @@ export const ROLE_META = {
     label: 'Admin',
     level: 4,
     dot: 'bg-indigo-500',
-    badge: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
     description: 'Full access to all companies, projects, team hierarchy & tasks',
   },
   manager: {
     label: 'Manager',
     level: 3,
     dot: 'bg-sky-500',
-    badge: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
     description: 'Manages Team Leaders, Video Editors & projects in reporting tree',
   },
   team_leader: {
     label: 'Team Leader',
     level: 2,
     dot: 'bg-violet-500',
-    badge: 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30',
+    badge: 'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30',
     description: 'Leads assigned Video Editors, delegates tasks & manages projects',
   },
   video_editor: {
     label: 'Video Editor',
     level: 1,
     dot: 'bg-amber-500',
-    badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
     description: 'Executes assigned company & POC video tasks and updates progress',
   },
 };
@@ -124,37 +130,37 @@ export function getEntityConfigForCategory(category, companies = []) {
 export const HISTORY_ACTION_META = {
   created: {
     label: 'Created',
-    badge: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
     dot: 'bg-sky-500',
   },
   completed: {
     label: 'Completed',
-    badge: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
     dot: 'bg-emerald-500',
   },
   reopened: {
     label: 'Reopened',
-    badge: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
     dot: 'bg-amber-500',
   },
   reassigned: {
     label: 'Reassigned',
-    badge: 'bg-violet-500/12 text-violet-600 dark:text-violet-400 border-violet-500/25',
+    badge: 'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30',
     dot: 'bg-violet-500',
   },
   status_changed: {
     label: 'Status',
-    badge: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 border-indigo-500/25',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
     dot: 'bg-indigo-500',
   },
   updated: {
     label: 'Updated',
-    badge: 'bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/25',
+    badge: 'bg-slate-100 text-slate-700 border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
     dot: 'bg-slate-400',
   },
   deleted: {
     label: 'Deleted',
-    badge: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
     dot: 'bg-rose-500',
   },
 };

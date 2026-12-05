@@ -14,6 +14,8 @@ import {
   FolderKanban,
   Users,
 } from 'lucide-react';
+import { Breadcrumb } from './PageHeader';
+import { PriorityIcon } from './JiraIcons';
 import {
   getTodayStr,
   getUpcomingDays,
@@ -111,11 +113,12 @@ export default function DashboardView({
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <Breadcrumb crumbs={['Summary']} />
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
               Welcome, {currentUser?.name?.split(' ')[0] || 'Team'}
             </h1>
-            <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${roleMeta.badge}`}>
+            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${roleMeta.badge}`}>
               {roleMeta.label}
             </span>
           </div>
@@ -130,13 +133,13 @@ export default function DashboardView({
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => onNavigateTasks({ tab: 'today' })}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="ui-btn-secondary"
           >
             View Today ({dueTodayTasks.filter((t) => t.status !== 'done').length})
           </button>
           <button
             onClick={() => onOpenNewTask({ assignedDate: todayStr, dueDate: todayStr })}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+            className="ui-btn-primary"
           >
             <Plus className="h-4 w-4" />
             Quick Add Today
@@ -147,13 +150,13 @@ export default function DashboardView({
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="ui-card-interactive p-5 flex items-center justify-between relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500" />
+          
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Completion Rate
             </p>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-slate-900 dark:text-white">{completionRate}%</span>
+              <span className="font-display text-3xl font-bold text-slate-900 dark:text-white tabular-nums">{completionRate}%</span>
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 {doneCount}/{total} tasks
               </span>
@@ -194,7 +197,7 @@ export default function DashboardView({
           onClick={() => onNavigateTasks({ tab: 'today' })}
           className="text-left ui-card-interactive p-5 hover:border-amber-300 dark:hover:border-amber-700/80 cursor-pointer group relative overflow-hidden"
         >
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-amber-400 to-orange-500 opacity-80" />
+          
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Due Today
@@ -204,7 +207,7 @@ export default function DashboardView({
             </span>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-slate-900 dark:text-white">
+            <span className="font-display text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
               {dueTodayTasks.filter((t) => t.status !== 'done').length}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -220,7 +223,7 @@ export default function DashboardView({
           onClick={() => onNavigateTasks({ status: 'in_progress' })}
           className="text-left ui-card-interactive p-5 hover:border-indigo-300 dark:hover:border-indigo-700 cursor-pointer group relative overflow-hidden"
         >
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-indigo-500 to-cyan-500 opacity-80" />
+          
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               In Progress
@@ -230,7 +233,7 @@ export default function DashboardView({
             </span>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-slate-900 dark:text-white">{inProgressCount}</span>
+            <span className="font-display text-3xl font-bold text-slate-900 dark:text-white tabular-nums">{inProgressCount}</span>
             <span className="text-xs text-slate-500 dark:text-slate-400">active tasks</span>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
@@ -242,13 +245,6 @@ export default function DashboardView({
           onClick={() => onNavigateTasks({ tab: 'overdue' })}
           className="text-left ui-card-interactive p-5 hover:border-rose-300 dark:hover:border-rose-700 cursor-pointer group relative overflow-hidden"
         >
-          <div
-            className={`absolute inset-x-0 top-0 h-0.5 ${
-              overdueTasks.length > 0
-                ? 'bg-gradient-to-r from-rose-500 to-pink-500'
-                : 'bg-gradient-to-r from-emerald-400 to-teal-500'
-            } opacity-80`}
-          />
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Overdue
@@ -265,7 +261,7 @@ export default function DashboardView({
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span
-              className={`text-3xl font-bold ${
+              className={`font-display text-3xl font-bold tabular-nums ${
                 overdueTasks.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
               }`}
             >
@@ -316,7 +312,6 @@ export default function DashboardView({
                 const comp = compLookup[task.companyId];
                 const proj = projLookup[task.projectId];
                 const assignee = userLookup[task.assigneeId];
-                const prio = PRIORITY_META[task.priority] || PRIORITY_META.medium;
                 const overdue = isOverdue(task);
                 const done = task.status === 'done';
 
@@ -395,10 +390,8 @@ export default function DashboardView({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`hidden sm:inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${prio.badge}`}
-                      >
-                        {prio.label}
+                      <span className="hidden sm:inline-flex">
+                        <PriorityIcon priority={task.priority} withLabel />
                       </span>
                       <span
                         className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
@@ -500,7 +493,7 @@ export default function DashboardView({
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span className="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 min-w-0">
                       <span
-                        className="h-5 w-5 rounded-md text-white text-[9px] font-bold flex items-center justify-center shrink-0"
+                        className="h-5 w-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center shrink-0"
                         style={{ backgroundColor: member.avatarColor || '#6366f1' }}
                       >
                         {getInitials(member.name)}

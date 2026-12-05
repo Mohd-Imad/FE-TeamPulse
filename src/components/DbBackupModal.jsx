@@ -98,7 +98,7 @@ export default function DbBackupModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
       <div className="relative z-10 w-full max-w-3xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-up max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -135,7 +135,7 @@ export default function DbBackupModal({
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleExport}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="ui-btn-primary px-3.5"
             >
               <Download className="h-3.5 w-3.5" />
               Export Workspace Snapshot

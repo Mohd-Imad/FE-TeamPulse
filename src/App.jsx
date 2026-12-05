@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Menu, Plus, AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from './api/client';
 import LoginView from './components/LoginView';
 import Sidebar from './components/Sidebar';
+import TopNav from './components/TopNav';
 import DashboardView from './components/DashboardView';
 import TasksView from './components/TasksView';
 import CalendarView from './components/CalendarView';
@@ -318,10 +319,26 @@ export default function App() {
   const currentUser = workspace.currentUser;
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 overflow-x-clip">
+      <TopNav
+        currentUser={currentUser}
+        searchValue={filters.search}
+        onSearch={(value) => {
+          setFilters((prev) => ({ ...prev, search: value }));
+          setActiveView('tasks');
+        }}
+        onCreate={() => setTaskModalState({ isOpen: true, task: null, prefill: null })}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
+        onOpenDbModal={() => setDbModalOpen(true)}
+        onOpenPasswordModal={() => setPasswordModalOpen(true)}
+        onLogout={handleLogout}
+        onOpenMobileMenu={() => setMobileMenuOpen(true)}
+      />
+
+      <div className="flex flex-1 min-h-0">
       <Sidebar
         currentUser={currentUser}
-        users={workspace.users}
         activeView={activeView}
         onSelectView={setActiveView}
         tasks={workspace.tasks}
@@ -329,44 +346,14 @@ export default function App() {
         categories={workspace.categories}
         selectedCompanyFilter={filters.companyId}
         onQuickCompanyFilter={handleQuickCompanyFilter}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode((d) => !d)}
-        onOpenNewTask={() => setTaskModalState({ isOpen: true, task: null, prefill: null })}
         onOpenDbModal={() => setDbModalOpen(true)}
-        onOpenPasswordModal={() => setPasswordModalOpen(true)}
-        onLogout={handleLogout}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile Top Bar */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <img
-              src="/favicon.svg"
-              alt="FE TeamPulse logo"
-              className="h-7 w-7 rounded-lg object-contain shrink-0"
-            />
-            <span className="font-display font-bold text-sm">FE TeamPulse</span>
-          </div>
-          <button
-            onClick={() => setTaskModalState({ isOpen: true, task: null, prefill: null })}
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            <Plus className="h-3.5 w-3.5" /> New
-          </button>
-        </header>
-
         {/* Main Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-6 max-w-[1440px] w-full mx-auto">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-3 text-slate-400">
               <RefreshCw className="h-7 w-7 animate-spin text-indigo-500" />
@@ -483,6 +470,7 @@ export default function App() {
             </>
           )}
         </main>
+      </div>
       </div>
 
       {/* Modals */}
