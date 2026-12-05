@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CalendarX2, LogOut, CheckCircle2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarX2,
+  LogOut,
+  CheckCircle2,
+  Clock3,
+  HeartPulse,
+  Briefcase,
+  ArrowRight,
+} from 'lucide-react';
 import { api } from '../api/client';
 import { ATTENDANCE_META } from '../utils/constants';
 import { getTodayStr } from '../utils/date';
@@ -9,16 +18,19 @@ const LEAVE_CHOICES = [
     code: 'CL',
     title: 'Casual Leave (CL)',
     description: 'Planned or personal time off.',
+    icon: Briefcase,
   },
   {
     code: 'SL',
     title: 'Sick Leave (SL)',
     description: 'Medical or health-related leave.',
+    icon: HeartPulse,
   },
   {
     code: 'MISSED',
     title: 'Missed Punch (MISSED)',
-    description: 'Worked that day but missed punching in or out.',
+    description: 'Worked that day, but forgot to punch in or out.',
+    icon: Clock3,
     spanFull: true,
   },
 ];
@@ -80,99 +92,146 @@ export default function MissedAttendanceModal({ pending, onResolved, onLogout })
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+      <div className="fixed inset-0 bg-[#0b0f2b]/75 backdrop-blur-md" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="missed-attendance-title"
-        className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-2xl overflow-hidden animate-fade-up"
+        className="relative z-10 w-full max-w-lg rounded-3xl bg-[var(--surface)] border border-[#d9ddf5] dark:border-[#3a4174] shadow-2xl shadow-[#121944]/40 overflow-hidden animate-fade-up"
       >
-        <div className="px-6 py-4 border-b border-[var(--line)] bg-amber-50/70 dark:bg-amber-500/10 flex items-start gap-3">
-          <div className="rounded-xl bg-amber-500/15 p-2 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
-            {isMissingOut ? <AlertTriangle className="h-5 w-5" /> : <CalendarX2 className="h-5 w-5" />}
+        {/* Bold Navy Hero Header */}
+        <div className="relative bg-[#18215e] text-white px-6 py-5 tread overflow-hidden">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#3a47ad]/40 blur-2xl" />
+          <div className="relative z-10 flex items-start gap-3.5">
+            <div className="rounded-2xl bg-[#ffdb2e]/15 border border-[#ffdb2e]/35 p-2.5 text-[#ffdb2e] shrink-0 mt-0.5 shadow-sm">
+              {isMissingOut ? <AlertTriangle className="h-5 w-5" /> : <CalendarX2 className="h-5 w-5" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f7a8ab]">
+                Attendance Action Required
+              </p>
+              <h2
+                id="missed-attendance-title"
+                className="font-display text-lg font-extrabold tracking-tight text-white mt-0.5"
+              >
+                {isMissingOut ? 'Missing Punch Out' : 'Missing Attendance'}
+              </h2>
+              <p className="text-xs text-white/80 mt-1 leading-relaxed">
+                {isMissingOut
+                  ? `You punched in at ${punchInLabel || 'earlier'} on ${formatDateHeading(pending.date)} without punching out.`
+                  : `No punch in or attendance was recorded for ${formatDateHeading(pending.date)}.`}
+              </p>
+            </div>
           </div>
-          <div>
-            <h2
-              id="missed-attendance-title"
-              className="font-display text-base font-bold text-[var(--ink)]"
-            >
-              {isMissingOut ? 'Missing Punch Out' : 'Missing Attendance'}
-            </h2>
-            <p className="text-xs text-[var(--muted)] mt-0.5">
-              {isMissingOut
-                ? `You punched in at ${punchInLabel || 'earlier'} on ${formatDateHeading(pending.date)} without punching out.`
-                : `No punch in or attendance was recorded for ${formatDateHeading(pending.date)}.`}
-            </p>
-          </div>
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#2a3693] via-[#d7191f] to-[#2a3693]" />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <p className="text-xs font-medium text-[var(--muted)]">
-            Select <strong className="text-[var(--ink)]">CL</strong>,{' '}
-            <strong className="text-[var(--ink)]">SL</strong>, or{' '}
-            <strong className="text-[var(--ink)]">MISSED</strong> for{' '}
-            <span className="font-semibold text-[var(--ink)]">{pending.date}</span> to continue into
-            your workspace:
-          </p>
-
-          {error && (
-            <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">
-              {error}
+        <form onSubmit={handleSubmit}>
+          <div className="p-6 space-y-5">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+              <span>Choose</span>
+              <strong className="text-[var(--ink)]">CL</strong>
+              <span>,</span>
+              <strong className="text-[var(--ink)]">SL</strong>
+              <span>, or</span>
+              <strong className="text-[var(--ink)]">MISSED</strong>
+              <span>for</span>
+              <span className="inline-flex items-center rounded-md bg-[#18215e]/10 dark:bg-[#5865c4]/25 border border-[#2a3693]/20 dark:border-[#5865c4]/40 px-2 py-0.5 text-[11px] font-extrabold text-[#1e2a78] dark:text-[#f1f2fb] tabular-nums">
+                {pending.date}
+              </span>
+              <span>to continue:</span>
             </div>
-          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {LEAVE_CHOICES.map((choice) => {
-              const meta = ATTENDANCE_META[choice.code];
-              const active = selectedCode === choice.code;
-              return (
-                <button
-                  key={choice.code}
-                  type="button"
-                  onClick={() => setSelectedCode(choice.code)}
-                  className={`relative rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
-                    choice.spanFull ? 'sm:col-span-2' : ''
-                  } ${
-                    active
-                      ? 'border-[#2a3693] dark:border-[#5865c4] bg-[#2a3693]/10 dark:bg-[#5865c4]/20 ring-3 ring-[#2a3693]/15'
-                      : 'border-[var(--line)] bg-[var(--surface-2)] hover:border-[#3a47ad]/60'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${meta.badge}`}>
-                      {choice.code}
-                    </span>
-                    {active && <CheckCircle2 className="h-4 w-4 text-[#2a3693] dark:text-[#b3b9dc]" />}
-                  </div>
-                  <p className="text-xs font-semibold text-[var(--ink)]">{choice.title}</p>
-                  <p className="text-[11px] text-[var(--muted)] mt-0.5">{choice.description}</p>
-                </button>
-              );
-            })}
+            {error && (
+              <div className="rounded-xl bg-rose-500/10 border border-rose-500/35 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {error}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {LEAVE_CHOICES.map((choice) => {
+                const meta = ATTENDANCE_META[choice.code];
+                const Icon = choice.icon;
+                const active = selectedCode === choice.code;
+                return (
+                  <button
+                    key={choice.code}
+                    type="button"
+                    onClick={() => setSelectedCode(choice.code)}
+                    className={`relative rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+                      choice.spanFull ? 'sm:col-span-2' : ''
+                    } ${
+                      active
+                        ? 'bg-[#18215e] text-white border-[#18215e] shadow-lg shadow-[#18215e]/25 ring-2 ring-[#3a47ad]/35 -translate-y-0.5'
+                        : 'bg-[var(--surface-2)] text-[var(--ink)] border-[#d7dcf0] dark:border-[#3a4174] hover:border-[#2a3693]/60 hover:bg-[var(--surface)] hover:shadow-sm'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-7 w-7 rounded-lg flex items-center justify-center ${
+                            active
+                              ? 'bg-white/15 text-[#ffdb2e]'
+                              : 'bg-[#18215e]/8 dark:bg-[#5865c4]/20 text-[#2a3693] dark:text-[#b3b9dc]'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide ${
+                            active
+                              ? 'bg-white text-[#18215e] border-white'
+                              : meta.badge
+                          }`}
+                        >
+                          {choice.code}
+                        </span>
+                      </div>
+                      {active ? (
+                        <CheckCircle2 className="h-4 w-4 text-[#ffdb2e] shrink-0" />
+                      ) : (
+                        <span className="h-4 w-4 rounded-full border-2 border-[#cbd2eb] dark:border-[#4b548f] shrink-0" />
+                      )}
+                    </div>
+                    <p className={`text-xs font-bold ${active ? 'text-white' : 'text-[var(--ink)]'}`}>
+                      {choice.title}
+                    </p>
+                    <p
+                      className={`text-[11px] mt-0.5 leading-snug ${
+                        active ? 'text-white/80' : 'text-[var(--muted)]'
+                      }`}
+                    >
+                      {choice.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div>
+              <label className="ui-label">Reason / Note (Optional)</label>
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g., Personal leave, fever, forgot to punch out..."
+                className="ui-input"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="ui-label">Reason / Note (Optional)</label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g., Personal leave, fever, forgot to punch out..."
-              className="ui-input"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="px-6 py-4 bg-[var(--surface-2)] border-t border-[var(--line)] flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[var(--muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign out
             </button>
-            <button type="submit" disabled={saving} className="ui-btn-primary px-5">
-              {saving ? 'Saving...' : `Mark ${selectedCode} & Continue`}
+            <button type="submit" disabled={saving} className="ui-btn-primary h-10 px-5 text-xs font-bold">
+              <span>{saving ? 'Saving...' : `Mark ${selectedCode} & Continue`}</span>
+              {!saving && <ArrowRight className="h-3.5 w-3.5" />}
             </button>
           </div>
         </form>
