@@ -99,31 +99,29 @@ export default function MissedAttendanceModal({ pending, onResolved, onLogout })
         aria-labelledby="missed-attendance-title"
         className="relative z-10 w-full max-w-lg rounded-3xl bg-[var(--surface)] border border-[#d9ddf5] dark:border-[#3a4174] shadow-2xl shadow-[#121944]/40 overflow-hidden animate-fade-up"
       >
-        {/* Bold Navy Hero Header */}
-        <div className="relative bg-[#18215e] text-white px-6 py-5 tread overflow-hidden">
-          <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#3a47ad]/40 blur-2xl" />
-          <div className="relative z-10 flex items-start gap-3.5">
-            <div className="rounded-2xl bg-[#ffdb2e]/15 border border-[#ffdb2e]/35 p-2.5 text-[#ffdb2e] shrink-0 mt-0.5 shadow-sm">
+        {/* Card Header */}
+        <div className="relative bg-[var(--surface-2)] text-[var(--ink)] px-6 py-5 border-b border-[var(--line)]">
+          <div className="flex items-start gap-3.5">
+            <div className="rounded-2xl bg-amber-500/15 border border-amber-500/30 p-2.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
               {isMissingOut ? <AlertTriangle className="h-5 w-5" /> : <CalendarX2 className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f7a8ab]">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#d7191f] dark:text-[#f7a8ab]">
                 Attendance Action Required
               </p>
               <h2
                 id="missed-attendance-title"
-                className="font-display text-lg font-extrabold tracking-tight text-white mt-0.5"
+                className="font-display text-lg font-extrabold tracking-tight text-[var(--ink)] mt-0.5"
               >
                 {isMissingOut ? 'Missing Punch Out' : 'Missing Attendance'}
               </h2>
-              <p className="text-xs text-white/80 mt-1 leading-relaxed">
+              <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
                 {isMissingOut
                   ? `You punched in at ${punchInLabel || 'earlier'} on ${formatDateHeading(pending.date)} without punching out.`
                   : `No punch in or attendance was recorded for ${formatDateHeading(pending.date)}.`}
               </p>
             </div>
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#2a3693] via-[#d7191f] to-[#2a3693]" />
         </div>
 
         <form onSubmit={handleSubmit}>
