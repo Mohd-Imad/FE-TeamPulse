@@ -1160,16 +1160,13 @@ app.get('/api/attendance', requireAuth, async (req, res, next) => {
   }
 });
 
-app.put('/api/attendance', requireAuth, async (req, res, next) => {
+app.put('/api/attendance', requireAuth, requireRole('admin', 'team_leader'), async (req, res, next) => {
   try {
     const { userId, date, code, otHours = 0, notes = '' } = req.body || {};
     const targetUserId = userId ? String(userId) : req.user.id;
 
     if (!mongoose.isValidObjectId(targetUserId)) {
       return res.status(400).json({ error: 'Invalid user ID.' });
-    }
-    if (!hasWorkspaceWideVisibility(req.user.role) && targetUserId !== req.user.id) {
-      return res.status(403).json({ error: 'You can only mark your own attendance.' });
     }
     if (!date || !ATTENDANCE_DATE_RE.test(String(date))) {
       return res.status(400).json({ error: 'Valid date (YYYY-MM-DD) is required.' });
@@ -1205,17 +1202,13 @@ app.put('/api/attendance', requireAuth, async (req, res, next) => {
   }
 });
 
-app.delete('/api/attendance/:id', requireAuth, async (req, res, next) => {
+app.delete('/api/attendance/:id', requireAuth, requireRole('admin', 'team_leader'), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid attendance ID.' });
     }
     const doc = await Attendance.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Attendance record not found.' });
-
-    if (!hasWorkspaceWideVisibility(req.user.role) && String(doc.userId) !== req.user.id) {
-      return res.status(403).json({ error: 'You can only remove your own attendance.' });
-    }
 
     await Attendance.deleteOne({ _id: doc._id });
     res.json({ deleted: req.params.id });

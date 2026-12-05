@@ -7,6 +7,7 @@ import {
   Download,
   Home,
   LayoutList,
+  Lock,
   Pencil,
   Plus,
   Search,
@@ -61,7 +62,7 @@ export default function AttendanceView({
 }) {
   const todayStr = getTodayStr();
   const currentMonthStr = todayStr.slice(0, 7);
-  const canManageAll = currentUser?.role === 'admin' || currentUser?.role === 'team_leader';
+  const canManageAttendance = currentUser?.role === 'admin' || currentUser?.role === 'team_leader';
 
   const [tab, setTab] = useState('daily'); // 'daily' | 'monthly'
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -106,7 +107,7 @@ export default function AttendanceView({
 
   const scopedMembers = useMemo(() => {
     const active = users.filter((u) => u.isActive !== false);
-    const base = canManageAll ? active : active.filter((u) => u.id === currentUser?.id);
+    const base = canManageAttendance ? active : active.filter((u) => u.id === currentUser?.id);
     const q = search.trim().toLowerCase();
     if (!q) return base;
     return base.filter(
@@ -115,7 +116,7 @@ export default function AttendanceView({
         (u.username || '').toLowerCase().includes(q) ||
         (u.teamName || '').toLowerCase().includes(q)
     );
-  }, [users, canManageAll, currentUser, search]);
+  }, [users, canManageAttendance, currentUser, search]);
 
   const recordMap = useMemo(() => {
     const map = new Map();
@@ -139,6 +140,7 @@ export default function AttendanceView({
   }, [records, activeMonth]);
 
   async function quickMark(userId, date, code) {
+    if (!canManageAttendance) return;
     const key = `${userId}__${date}`;
     const existing = recordMap.get(key);
     setSavingKey(key);
@@ -163,7 +165,7 @@ export default function AttendanceView({
   }
 
   async function clearEntry(rec) {
-    if (!rec?.id) return;
+    if (!canManageAttendance || !rec?.id) return;
     const key = `${rec.userId}__${rec.date}`;
     setSavingKey(key);
     try {
@@ -191,6 +193,7 @@ export default function AttendanceView({
   }
 
   function openMarkModal(userId, date) {
+    if (!canManageAttendance) return;
     const existing = recordMap.get(`${userId}__${date}`);
     setModalError('');
     setModalState({
@@ -296,23 +299,31 @@ export default function AttendanceView({
           crumbs={['Attendance']}
           title="Attendance"
           description={
-            canManageAll
+            canManageAttendance
               ? 'Track team daily presence, WFH, leaves (CL / SL / HD), and overtime hours.'
-              : 'Log and view your daily attendance, leave status, and overtime hours.'
+              : 'View your daily attendance log, leave status, and overtime hours.'
           }
           actions={
             <>
+              {!canManageAttendance && (
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <Lock className="h-3.5 w-3.5" />
+                  Read-only
+                </span>
+              )}
               <button onClick={exportCsv} className="ui-btn-secondary">
                 <Download className="h-3.5 w-3.5" />
                 Export CSV
               </button>
-              <button
-                onClick={() => openMarkModal(currentUser?.id, tab === 'daily' ? selectedDate : todayStr)}
-                className="ui-btn-primary"
-              >
-                <Plus className="h-4 w-4" />
-                Mark Attendance
-              </button>
+              {canManageAttendance && (
+                <button
+                  onClick={() => openMarkModal(currentUser?.id, tab === 'daily' ? selectedDate : todayStr)}
+                  className="ui-btn-primary"
+                >
+                  <Plus className="h-4 w-4" />
+                  Mark Attendance
+                </button>
+              )}
             </>
           }
           tabs={
@@ -485,7 +496,7 @@ export default function AttendanceView({
             </div>
           )}
 
-          {canManageAll && (
+          {canManageAttendance && (
             <div className="relative w-full sm:w-60">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -555,51 +566,65 @@ export default function AttendanceView({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        {ATTENDANCE_CODES.map((code) => {
-                          const cMeta = ATTENDANCE_META[code];
-                          const active = rec?.code === code;
-                          return (
-                            <button
-                              key={code}
-                              type="button"
-                              disabled={isBusy || loading}
-                              onClick={() => quickMark(member.id, selectedDate, code)}
-                              title={cMeta.label}
-                              className={`h-8 min-w-10 rounded-xl border px-2.5 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
-                                active
-                                  ? cMeta.activeBtn
-                                  : 'border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800'
-                              }`}
-                            >
-                              {code}
-                            </button>
-                          );
-                        })}
+                      {canManageAttendance ? (
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {ATTENDANCE_CODES.map((code) => {
+                            const cMeta = ATTENDANCE_META[code];
+                            const active = rec?.code === code;
+                            return (
+                              <button
+                                key={code}
+                                type="button"
+                                disabled={isBusy || loading}
+                                onClick={() => quickMark(member.id, selectedDate, code)}
+                                title={cMeta.label}
+                                className={`h-8 min-w-10 rounded-xl border px-2.5 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                                  active
+                                    ? cMeta.activeBtn
+                                    : 'border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {code}
+                              </button>
+                            );
+                          })}
 
-                        <button
-                          type="button"
-                          onClick={() => openMarkModal(member.id, selectedDate)}
-                          className="ui-icon-btn border border-slate-200/80 dark:border-slate-700/80 ml-1"
-                          title="Set OT hours or notes"
-                          aria-label="Edit attendance details"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-
-                        {rec && (
                           <button
                             type="button"
-                            disabled={isBusy}
-                            onClick={() => clearEntry(rec)}
-                            className="ui-icon-btn border border-slate-200/80 dark:border-slate-700/80 hover:text-rose-600"
-                            title="Clear entry"
-                            aria-label="Clear attendance"
+                            onClick={() => openMarkModal(member.id, selectedDate)}
+                            className="ui-icon-btn border border-slate-200/80 dark:border-slate-700/80 ml-1"
+                            title="Set OT hours or notes"
+                            aria-label="Edit attendance details"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
-                        )}
-                      </div>
+
+                          {rec && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => clearEntry(rec)}
+                              className="ui-icon-btn border border-slate-200/80 dark:border-slate-700/80 hover:text-rose-600"
+                              title="Clear entry"
+                              aria-label="Clear attendance"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 shrink-0">
+                          {meta ? (
+                            <span className={`rounded-full border px-3 py-1 text-xs font-bold ${meta.badge}`}>
+                              {meta.code} · {meta.label}
+                            </span>
+                          ) : (
+                            <span className="rounded-full border border-slate-200/80 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 px-3 py-1 text-xs font-medium text-slate-400">
+                              Not marked
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -671,28 +696,49 @@ export default function AttendanceView({
                                 : ''
                             }`}
                           >
-                            <button
-                              type="button"
-                              onClick={() => openMarkModal(member.id, d.dateStr)}
-                              title={
-                                rec
-                                  ? `${meta.label}${rec.otHours > 0 ? ` (+${rec.otHours}h OT)` : ''}${rec.notes ? ` — ${rec.notes}` : ''}`
-                                  : `Mark attendance for ${d.dateStr}`
-                              }
-                              className={`relative w-full h-7 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center ${
-                                meta
-                                  ? `${meta.badge} border`
-                                  : 'text-slate-300 dark:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-500'
-                              }`}
-                            >
-                              {rec ? rec.code : '·'}
-                              {rec && rec.otHours > 0 && (
-                                <span
-                                  className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-indigo-600 ring-1 ring-white dark:ring-slate-900"
-                                  title={`+${rec.otHours}h OT`}
-                                />
-                              )}
-                            </button>
+                            {canManageAttendance ? (
+                              <button
+                                type="button"
+                                onClick={() => openMarkModal(member.id, d.dateStr)}
+                                title={
+                                  rec
+                                    ? `${meta.label}${rec.otHours > 0 ? ` (+${rec.otHours}h OT)` : ''}${rec.notes ? ` — ${rec.notes}` : ''}`
+                                    : `Mark attendance for ${d.dateStr}`
+                                }
+                                className={`relative w-full h-7 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center ${
+                                  meta
+                                    ? `${meta.badge} border`
+                                    : 'text-slate-300 dark:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-500'
+                                }`}
+                              >
+                                {rec ? rec.code : '·'}
+                                {rec && rec.otHours > 0 && (
+                                  <span
+                                    className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-indigo-600 ring-1 ring-white dark:ring-slate-900"
+                                    title={`+${rec.otHours}h OT`}
+                                  />
+                                )}
+                              </button>
+                            ) : (
+                              <span
+                                title={
+                                  rec
+                                    ? `${meta.label}${rec.otHours > 0 ? ` (+${rec.otHours}h OT)` : ''}${rec.notes ? ` — ${rec.notes}` : ''}`
+                                    : d.dateStr
+                                }
+                                className={`relative w-full h-7 rounded-lg text-[10px] font-bold flex items-center justify-center ${
+                                  meta ? `${meta.badge} border` : 'text-slate-300 dark:text-slate-700'
+                                }`}
+                              >
+                                {rec ? rec.code : '·'}
+                                {rec && rec.otHours > 0 && (
+                                  <span
+                                    className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-indigo-600 ring-1 ring-white dark:ring-slate-900"
+                                    title={`+${rec.otHours}h OT`}
+                                  />
+                                )}
+                              </span>
+                            )}
                           </td>
                         );
                       })}
@@ -724,7 +770,7 @@ export default function AttendanceView({
       </div>
 
       {/* Mark / Edit Attendance Modal */}
-      {modalState.isOpen && (
+      {canManageAttendance && modalState.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
@@ -754,7 +800,7 @@ export default function AttendanceView({
                 </div>
               )}
 
-              {canManageAll && (
+              {canManageAttendance && (
                 <div>
                   <label className="ui-label">Team Member</label>
                   <SelectDropdown
