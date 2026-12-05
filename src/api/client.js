@@ -169,6 +169,16 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+  punchIn: (payload = {}) =>
+    request('/attendance/punch-in', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  punchOut: (payload = {}) =>
+    request('/attendance/punch-out', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   deleteAttendance: (id) =>
     request(`/attendance/${id}`, {
       method: 'DELETE',

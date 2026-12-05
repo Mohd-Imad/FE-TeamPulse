@@ -1139,6 +1139,24 @@ function parseOtHours(raw) {
   return Math.min(24, Math.round(n * 100) / 100);
 }
 
+function parseOptionalDate(raw) {
+  if (raw === null || raw === '') return null;
+  if (raw === undefined) return undefined;
+  const dt = new Date(raw);
+  return Number.isNaN(dt.getTime()) ? undefined : dt;
+}
+
+function computeWorkedMinutes(punchIn, punchOut) {
+  if (!punchIn || !punchOut) return 0;
+  const diff = punchOut.getTime() - punchIn.getTime();
+  return diff > 0 ? Math.round(diff / 60000) : 0;
+}
+
+function computeAutoOtHours(workedMinutes) {
+  if (workedMinutes <= 480) return 0;
+  return Math.min(24, Math.round(((workedMinutes - 480) / 60) * 100) / 100);
+}
+
 app.get('/api/attendance', requireAuth, async (req, res, next) => {
   try {
     const { month, date, userId } = req.query || {};
@@ -1179,9 +1197,79 @@ app.get('/api/attendance', requireAuth, async (req, res, next) => {
   }
 });
 
+// Self Punch In (all authenticated users)
+app.post('/api/attendance/punch-in', requireAuth, async (req, res, next) => {
+  try {
+    const { date, mode = 'P', notes } = req.body || {};
+    const targetDate = date && ATTENDANCE_DATE_RE.test(String(date)) ? String(date) : offsetDate(0);
+    const cleanMode = ['P', 'WFH'].includes(String(mode || '').toUpperCase())
+      ? String(mode).toUpperCase()
+      : 'P';
+
+    const existing = await Attendance.findOne({ userId: req.user.id, date: targetDate });
+    if (existing?.punchIn) {
+      return res.status(409).json({ error: 'You have already punched in for this date.' });
+    }
+
+    const now = new Date();
+    const hasExplicitMode = req.body?.mode !== undefined && req.body?.mode !== '';
+    const saved = await Attendance.findOneAndUpdate(
+      { userId: req.user.id, date: targetDate },
+      {
+        $set: {
+          code: hasExplicitMode ? cleanMode : existing?.code || cleanMode,
+          punchIn: now,
+          punchOut: null,
+          workedMinutes: 0,
+          notes: notes !== undefined ? String(notes || '').trim() : existing?.notes || '',
+          markedBy: req.user.id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    res.json(saved.toJSON());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Self Punch Out (all authenticated users)
+app.post('/api/attendance/punch-out', requireAuth, async (req, res, next) => {
+  try {
+    const { date, notes } = req.body || {};
+    const targetDate = date && ATTENDANCE_DATE_RE.test(String(date)) ? String(date) : offsetDate(0);
+
+    const doc = await Attendance.findOne({ userId: req.user.id, date: targetDate });
+    if (!doc || !doc.punchIn) {
+      return res.status(400).json({ error: 'Please punch in before punching out.' });
+    }
+    if (doc.punchOut) {
+      return res.status(409).json({ error: 'You have already punched out for this date.' });
+    }
+
+    const now = new Date();
+    const workedMinutes = computeWorkedMinutes(doc.punchIn, now);
+    doc.punchOut = now;
+    doc.workedMinutes = workedMinutes;
+    if (!doc.otHours || doc.otHours === 0) {
+      doc.otHours = computeAutoOtHours(workedMinutes);
+    }
+    if (notes !== undefined) {
+      doc.notes = String(notes || '').trim();
+    }
+    doc.markedBy = req.user.id;
+    await doc.save();
+
+    res.json(doc.toJSON());
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.put('/api/attendance', requireAuth, requireRole('admin', 'team_leader'), async (req, res, next) => {
   try {
-    const { userId, date, code, otHours = 0, notes = '' } = req.body || {};
+    const { userId, date, code, otHours, notes, punchIn, punchOut } = req.body || {};
     const targetUserId = userId ? String(userId) : req.user.id;
 
     if (!mongoose.isValidObjectId(targetUserId)) {
@@ -1205,13 +1293,26 @@ app.put('/api/attendance', requireAuth, requireRole('admin', 'team_leader'), asy
       return res.status(403).json({ error: 'Only Admins can manage an Admin\'s attendance.' });
     }
 
+    const existing = await Attendance.findOne({ userId: targetUserId, date: String(date) });
+    const parsedIn = parseOptionalDate(punchIn);
+    const parsedOut = parseOptionalDate(punchOut);
+    const nextPunchIn = parsedIn !== undefined ? parsedIn : existing?.punchIn || null;
+    const nextPunchOut = parsedOut !== undefined ? parsedOut : existing?.punchOut || null;
+    if (nextPunchIn && nextPunchOut && nextPunchOut < nextPunchIn) {
+      return res.status(400).json({ error: 'Logout time cannot be earlier than login time.' });
+    }
+    const nextWorkedMinutes = computeWorkedMinutes(nextPunchIn, nextPunchOut);
+
     const saved = await Attendance.findOneAndUpdate(
       { userId: targetUserId, date: String(date) },
       {
         $set: {
           code: cleanCode,
-          otHours: parseOtHours(otHours),
-          notes: String(notes || '').trim(),
+          punchIn: nextPunchIn,
+          punchOut: nextPunchOut,
+          workedMinutes: nextWorkedMinutes,
+          otHours: otHours !== undefined ? parseOtHours(otHours) : existing?.otHours || 0,
+          notes: notes !== undefined ? String(notes || '').trim() : existing?.notes || '',
           markedBy: req.user.id,
         },
       },

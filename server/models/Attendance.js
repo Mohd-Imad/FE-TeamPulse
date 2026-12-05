@@ -11,6 +11,9 @@ const attendanceSchema = new mongoose.Schema(
       enum: VALID_ATTENDANCE_CODES,
       required: true,
     },
+    punchIn: { type: Date, default: null },
+    punchOut: { type: Date, default: null },
+    workedMinutes: { type: Number, default: 0, min: 0 },
     otHours: { type: Number, default: 0, min: 0, max: 24 },
     notes: { type: String, default: '', trim: true },
     markedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -23,6 +26,9 @@ const attendanceSchema = new mongoose.Schema(
         ret.id = String(ret._id);
         ret.userId = ret.userId ? String(ret.userId) : '';
         ret.markedBy = ret.markedBy ? String(ret.markedBy) : '';
+        ret.punchIn = ret.punchIn ? new Date(ret.punchIn).toISOString() : null;
+        ret.punchOut = ret.punchOut ? new Date(ret.punchOut).toISOString() : null;
+        ret.workedMinutes = Number(ret.workedMinutes || 0);
         ret.otHours = Number(ret.otHours || 0);
         delete ret._id;
         delete ret.__v;
