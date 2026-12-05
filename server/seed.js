@@ -1,15 +1,27 @@
+import 'dotenv/config';
+import { pathToFileURL } from 'url';
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import { connectDb } from './config/db.js';
 import { User } from './models/User.js';
 import { Company } from './models/Company.js';
 import { Category } from './models/Category.js';
 import { Project } from './models/Project.js';
 import { Task } from './models/Task.js';
 import { HistoryLog } from './models/HistoryLog.js';
+import { Attendance } from './models/Attendance.js';
 
 function offsetDate(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+function buildShiftTimes(dateStr, startHour, startMin, workedMinutes) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const punchIn = new Date(y, m - 1, d, startHour, startMin, 0, 0);
+  const punchOut = new Date(punchIn.getTime() + workedMinutes * 60000);
+  return { punchIn, punchOut, workedMinutes };
 }
 
 export async function seedDatabase({ force = false } = {}) {
@@ -20,6 +32,7 @@ export async function seedDatabase({ force = false } = {}) {
 
   if (force) {
     await Promise.all([
+      Attendance.deleteMany({}),
       HistoryLog.deleteMany({}),
       Task.deleteMany({}),
       Project.deleteMany({}),
@@ -354,5 +367,52 @@ export async function seedDatabase({ force = false } = {}) {
   }
   await HistoryLog.create(logs);
 
+  // 7. Seed Sample Attendance (P, WFH, HD, CL, SL, OT + punchIn/punchOut/workedMinutes)
+  const d1 = offsetDate(-1);
+  const d2 = offsetDate(-2);
+  const d3 = offsetDate(-3);
+
+  const attendanceSeeds = [
+    // Yesterday (-1)
+    { userId: adminUser._id, date: d1, code: 'P', ...buildShiftTimes(d1, 9, 30, 540), otHours: 1, markedBy: adminUser._id },
+    { userId: managerUser._id, date: d1, code: 'WFH', ...buildShiftTimes(d1, 9, 45, 510), otHours: 0, markedBy: adminUser._id },
+    { userId: teamLeaderOne._id, date: d1, code: 'P', ...buildShiftTimes(d1, 9, 15, 540), otHours: 1, markedBy: adminUser._id },
+    { userId: editorRohan._id, date: d1, code: 'P', ...buildShiftTimes(d1, 9, 35, 480), otHours: 0, markedBy: teamLeaderOne._id },
+    { userId: teamLeaderTwo._id, date: d1, code: 'WFH', ...buildShiftTimes(d1, 10, 0, 480), otHours: 0, markedBy: adminUser._id },
+    { userId: editorElena._id, date: d1, code: 'HD', ...buildShiftTimes(d1, 9, 30, 255), otHours: 0, notes: 'Morning half-day shift', markedBy: teamLeaderTwo._id },
+
+    // Two days ago (-2)
+    { userId: adminUser._id, date: d2, code: 'P', ...buildShiftTimes(d2, 9, 20, 510), otHours: 0, markedBy: adminUser._id },
+    { userId: managerUser._id, date: d2, code: 'CL', punchIn: null, punchOut: null, workedMinutes: 0, otHours: 0, notes: 'Personal leave', markedBy: adminUser._id },
+    { userId: teamLeaderOne._id, date: d2, code: 'OT', ...buildShiftTimes(d2, 9, 0, 600), otHours: 2, notes: 'Client launch delivery', markedBy: adminUser._id },
+    { userId: editorRohan._id, date: d2, code: 'WFH', ...buildShiftTimes(d2, 9, 40, 480), otHours: 0, markedBy: teamLeaderOne._id },
+    { userId: teamLeaderTwo._id, date: d2, code: 'P', ...buildShiftTimes(d2, 9, 30, 510), otHours: 0, markedBy: adminUser._id },
+    { userId: editorElena._id, date: d2, code: 'SL', punchIn: null, punchOut: null, workedMinutes: 0, otHours: 0, notes: 'Sick leave', markedBy: teamLeaderTwo._id },
+
+    // Three days ago (-3)
+    { userId: adminUser._id, date: d3, code: 'WFH', ...buildShiftTimes(d3, 9, 30, 480), otHours: 0, markedBy: adminUser._id },
+    { userId: managerUser._id, date: d3, code: 'P', ...buildShiftTimes(d3, 9, 30, 480), otHours: 0, markedBy: adminUser._id },
+    { userId: teamLeaderOne._id, date: d3, code: 'P', ...buildShiftTimes(d3, 9, 25, 480), otHours: 0, markedBy: adminUser._id },
+    { userId: editorRohan._id, date: d3, code: 'HD', ...buildShiftTimes(d3, 14, 0, 240), otHours: 0, notes: 'Afternoon half-day', markedBy: teamLeaderOne._id },
+    { userId: teamLeaderTwo._id, date: d3, code: 'P', ...buildShiftTimes(d3, 9, 15, 570), otHours: 1.5, markedBy: adminUser._id },
+    { userId: editorElena._id, date: d3, code: 'P', ...buildShiftTimes(d3, 9, 30, 480), otHours: 0, markedBy: teamLeaderTwo._id },
+  ];
+  await Attendance.create(attendanceSeeds);
+
   return { seeded: true };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const force = process.argv.includes('--force');
+  connectDb()
+    .then(async () => {
+      const result = await seedDatabase({ force });
+      console.log(result.seeded ? '[Seed] Database seeded successfully.' : '[Seed] Database already populated (pass --force to reset).');
+      await mongoose.disconnect();
+    })
+    .catch(async (err) => {
+      console.error('[Seed] Failed:', err);
+      await mongoose.disconnect().catch(() => {});
+      process.exit(1);
+    });
 }
