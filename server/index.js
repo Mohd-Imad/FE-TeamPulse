@@ -15,6 +15,7 @@ import { Category } from './models/Category.js';
 import { Project } from './models/Project.js';
 import { Task } from './models/Task.js';
 import { HistoryLog } from './models/HistoryLog.js';
+import { Attendance, VALID_ATTENDANCE_CODES } from './models/Attendance.js';
 import { requireAuth, requireRole, signToken } from './middleware/auth.js';
 import {
   VALID_ROLES,
@@ -183,6 +184,14 @@ async function buildScopedWorkspace(currentUser) {
     canViewTask(t, currentUser, visibleUserIds, visibleCompanyIds)
   );
   const hasFullVisibility = hasWorkspaceWideVisibility(currentUser.role);
+  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const attendanceFilter = {
+    date: { $regex: `^${currentMonthPrefix}-` },
+    ...(hasFullVisibility ? {} : { userId: currentUser.id }),
+  };
+  const attendanceDocs = await Attendance.find(attendanceFilter).sort({ date: -1, createdAt: -1 });
+  const scopedAttendance = attendanceDocs.map((a) => a.toJSON());
+
   const hasExplicitCompanies = Array.isArray(currentUser.companyIds) && currentUser.companyIds.length > 0;
   const scopedProjects = allProjects.filter((p) => {
     if (!visibleCompanyIds.has(p.companyId)) return false;
@@ -217,6 +226,7 @@ async function buildScopedWorkspace(currentUser) {
     projects: scopedProjects,
     tasks: tasksWithHistory,
     history: scopedHistory,
+    attendance: scopedAttendance,
     scope: {
       visibleUserIds: Array.from(visibleUserIds),
       assignableUserIds: Array.from(assignableUserIds),
@@ -243,7 +253,7 @@ app.get('/api/workspace', requireAuth, async (req, res, next) => {
 });
 
 async function buildAdminWorkspaceSnapshot() {
-  const [users, companies, categories, projects, tasks, history, historyTotal] = await Promise.all([
+  const [users, companies, categories, projects, tasks, history, historyTotal, attendance] = await Promise.all([
     User.find({}).sort({ createdAt: 1 }),
     Company.find({}).sort({ createdAt: 1 }),
     Category.find({}).sort({ createdAt: 1 }),
@@ -251,6 +261,7 @@ async function buildAdminWorkspaceSnapshot() {
     Task.find({}).sort({ createdAt: -1 }),
     HistoryLog.find({}).sort({ timestamp: -1 }).limit(500),
     HistoryLog.countDocuments(),
+    Attendance.find({}).sort({ date: -1, createdAt: -1 }),
   ]);
   const now = new Date().toISOString();
   return {
@@ -267,6 +278,7 @@ async function buildAdminWorkspaceSnapshot() {
       categories: categories.length,
       tasks: tasks.length,
       history: historyTotal,
+      attendance: attendance.length,
     },
     users: users.map((d) => d.toJSON()),
     categories: categories.map((d) => d.toJSON()),
@@ -274,6 +286,7 @@ async function buildAdminWorkspaceSnapshot() {
     projects: projects.map((d) => d.toJSON()),
     tasks: tasks.map((d) => d.toJSON()),
     history: history.map((d) => d.toJSON()),
+    attendance: attendance.map((d) => d.toJSON()),
   };
 }
 
@@ -519,6 +532,7 @@ app.delete('/api/users/:id', requireAuth, requireRole('admin'), async (req, res,
       { assigneeId: target._id },
       { $set: { assigneeId: req.user.id } }
     );
+    await Attendance.deleteMany({ userId: target._id });
 
     await User.deleteOne({ _id: target._id });
     res.json({ deleted: req.params.id });
@@ -1099,6 +1113,111 @@ app.delete('/api/projects/:id', requireAuth, requireRole('admin', 'manager', 'te
 
     await Task.updateMany({ projectId: project._id }, { $set: { projectId: null } });
     await Project.deleteOne({ _id: project._id });
+    res.json({ deleted: req.params.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ========================
+// ATTENDANCE (CL, SL, WFH, P, HD, OT)
+// Admin & Team Leader: view/mark all; Manager & Video Editor: view/mark own only
+// ========================
+const ATTENDANCE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ATTENDANCE_MONTH_RE = /^\d{4}-\d{2}$/;
+
+function parseOtHours(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(24, Math.round(n * 100) / 100);
+}
+
+app.get('/api/attendance', requireAuth, async (req, res, next) => {
+  try {
+    const hasFullVisibility = hasWorkspaceWideVisibility(req.user.role);
+    const { month, date, userId } = req.query || {};
+
+    const query = {};
+    if (date && ATTENDANCE_DATE_RE.test(String(date))) {
+      query.date = String(date);
+    } else if (month && ATTENDANCE_MONTH_RE.test(String(month))) {
+      query.date = { $regex: `^${String(month)}-` };
+    } else {
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      query.date = { $regex: `^${currentMonth}-` };
+    }
+
+    if (!hasFullVisibility) {
+      query.userId = req.user.id;
+    } else if (userId && mongoose.isValidObjectId(String(userId))) {
+      query.userId = String(userId);
+    }
+
+    const docs = await Attendance.find(query).sort({ date: -1, createdAt: -1 });
+    res.json(docs.map((d) => d.toJSON()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put('/api/attendance', requireAuth, async (req, res, next) => {
+  try {
+    const { userId, date, code, otHours = 0, notes = '' } = req.body || {};
+    const targetUserId = userId ? String(userId) : req.user.id;
+
+    if (!mongoose.isValidObjectId(targetUserId)) {
+      return res.status(400).json({ error: 'Invalid user ID.' });
+    }
+    if (!hasWorkspaceWideVisibility(req.user.role) && targetUserId !== req.user.id) {
+      return res.status(403).json({ error: 'You can only mark your own attendance.' });
+    }
+    if (!date || !ATTENDANCE_DATE_RE.test(String(date))) {
+      return res.status(400).json({ error: 'Valid date (YYYY-MM-DD) is required.' });
+    }
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!VALID_ATTENDANCE_CODES.includes(cleanCode)) {
+      return res.status(400).json({
+        error: `Invalid attendance code. Allowed: ${VALID_ATTENDANCE_CODES.join(', ')}.`,
+      });
+    }
+
+    const userExists = await User.exists({ _id: targetUserId });
+    if (!userExists) {
+      return res.status(404).json({ error: 'Team member not found.' });
+    }
+
+    const saved = await Attendance.findOneAndUpdate(
+      { userId: targetUserId, date: String(date) },
+      {
+        $set: {
+          code: cleanCode,
+          otHours: parseOtHours(otHours),
+          notes: String(notes || '').trim(),
+          markedBy: req.user.id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    res.json(saved.toJSON());
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete('/api/attendance/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid attendance ID.' });
+    }
+    const doc = await Attendance.findById(req.params.id);
+    if (!doc) return res.status(404).json({ error: 'Attendance record not found.' });
+
+    if (!hasWorkspaceWideVisibility(req.user.role) && String(doc.userId) !== req.user.id) {
+      return res.status(403).json({ error: 'You can only remove your own attendance.' });
+    }
+
+    await Attendance.deleteOne({ _id: doc._id });
     res.json({ deleted: req.params.id });
   } catch (err) {
     next(err);

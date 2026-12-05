@@ -10,6 +10,7 @@ import CalendarView from './components/CalendarView';
 import HistoryView from './components/HistoryView';
 import TeamView from './components/TeamView';
 import EntitiesView from './components/EntitiesView';
+import AttendanceView from './components/AttendanceView';
 import TaskModal from './components/TaskModal';
 import DbBackupModal from './components/DbBackupModal';
 import PasswordModal from './components/PasswordModal';
@@ -37,6 +38,7 @@ const EMPTY_WORKSPACE = {
   projects: [],
   tasks: [],
   history: [],
+  attendance: [],
   scope: {
     visibleUserIds: [],
     assignableUserIds: [],
@@ -439,6 +441,15 @@ export default function App() {
                   onEditTask={(task) => setTaskModalState({ isOpen: true, task, prefill: null })}
                   onToggleTaskDone={handleToggleTaskDone}
                   onOpenNewTask={(prefill) => setTaskModalState({ isOpen: true, task: null, prefill })}
+                />
+              )}
+
+              {activeView === 'attendance' && (
+                <AttendanceView
+                  currentUser={currentUser}
+                  users={workspace.users}
+                  initialAttendance={workspace.attendance || []}
+                  onToast={showToast}
                 />
               )}
 

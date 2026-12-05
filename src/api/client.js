@@ -155,4 +155,22 @@ export const api = {
     request(`/projects/${id}`, {
       method: 'DELETE',
     }),
+
+  getAttendance: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.month) qs.set('month', params.month);
+    if (params.date) qs.set('date', params.date);
+    if (params.userId) qs.set('userId', params.userId);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request(`/attendance${suffix}`);
+  },
+  saveAttendance: (payload) =>
+    request('/attendance', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteAttendance: (id) =>
+    request(`/attendance/${id}`, {
+      method: 'DELETE',
+    }),
 };

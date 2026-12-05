@@ -183,3 +183,50 @@ export function buildGlobalHistoryList(tasks = [], storedHistory = []) {
   });
   return Array.from(byId.values()).sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
 }
+
+export const ATTENDANCE_CODES = ['P', 'WFH', 'HD', 'CL', 'SL', 'OT'];
+
+export const ATTENDANCE_META = {
+  P: {
+    code: 'P',
+    label: 'Present',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+    activeBtn: 'bg-emerald-600 text-white border-emerald-600 shadow-xs shadow-emerald-600/25',
+    dot: 'bg-emerald-500',
+  },
+  WFH: {
+    code: 'WFH',
+    label: 'Work From Home',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
+    activeBtn: 'bg-sky-600 text-white border-sky-600 shadow-xs shadow-sky-600/25',
+    dot: 'bg-sky-500',
+  },
+  HD: {
+    code: 'HD',
+    label: 'Half Day',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+    activeBtn: 'bg-amber-500 text-white border-amber-500 shadow-xs shadow-amber-500/25',
+    dot: 'bg-amber-500',
+  },
+  CL: {
+    code: 'CL',
+    label: 'Casual Leave',
+    badge: 'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30',
+    activeBtn: 'bg-violet-600 text-white border-violet-600 shadow-xs shadow-violet-600/25',
+    dot: 'bg-violet-500',
+  },
+  SL: {
+    code: 'SL',
+    label: 'Sick Leave',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+    activeBtn: 'bg-rose-600 text-white border-rose-600 shadow-xs shadow-rose-600/25',
+    dot: 'bg-rose-500',
+  },
+  OT: {
+    code: 'OT',
+    label: 'Overtime',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
+    activeBtn: 'bg-indigo-600 text-white border-indigo-600 shadow-xs shadow-indigo-600/25',
+    dot: 'bg-indigo-500',
+  },
+};
