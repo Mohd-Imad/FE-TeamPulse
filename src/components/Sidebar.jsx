@@ -70,9 +70,11 @@ export default function Sidebar({
         {/* Mobile header */}
         <div className="flex items-center justify-between gap-2 px-1.5 lg:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-[#18215e] flex items-center justify-center shrink-0">
-              <img src="/favicon.svg" alt="" className="h-5 w-5 object-contain" />
-            </span>
+            <img
+              src="/favicon.svg"
+              alt="FE TeamPulse logo"
+              className="h-8 w-8 rounded-xl shrink-0 shadow-xs object-contain"
+            />
             <div className="min-w-0">
               <p className="font-display text-sm font-extrabold text-[var(--ink)] truncate">FE TeamPulse</p>
               <p className="text-[11px] text-[var(--muted)] truncate">Task Workspace</p>

@@ -85,9 +85,11 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
 
         {/* Brand Header */}
         <div className="relative z-10 flex items-center gap-3.5">
-          <div className="h-11 w-11 rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-            <img src="/favicon.svg" alt="FE TeamPulse logo" className="h-6 w-6 object-contain" />
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="FE TeamPulse logo"
+            className="h-11 w-11 rounded-xl shrink-0 shadow-md object-contain"
+          />
           <div>
             <span className="font-display text-lg font-extrabold tracking-tight text-white block leading-tight">
               FE TeamPulse
@@ -167,9 +169,11 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
         <div className="w-full max-w-md mx-auto animate-fade-up space-y-6">
           {/* Mobile Brand Mark */}
           <div className="flex lg:hidden items-center gap-3 pb-2 border-b border-[var(--line)]">
-            <div className="h-10 w-10 rounded-xl bg-[#18215e] flex items-center justify-center shrink-0 shadow-xs">
-              <img src="/favicon.svg" alt="FE TeamPulse logo" className="h-5 w-5 object-contain" />
-            </div>
+            <img
+              src="/favicon.svg"
+              alt="FE TeamPulse logo"
+              className="h-10 w-10 rounded-xl shrink-0 shadow-xs object-contain"
+            />
             <div>
               <span className="font-display text-base font-extrabold tracking-tight text-[var(--ink)] block leading-tight">
                 FE TeamPulse

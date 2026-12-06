@@ -45,9 +45,11 @@ export default function TopNav({
           <Menu className="h-5 w-5" />
         </button>
         <div className="flex items-center gap-2.5 px-1">
-          <span className="h-8 w-8 rounded-xl bg-[#18215e] ring-1 ring-[#3a47ad]/30 flex items-center justify-center shrink-0 shadow-xs">
-            <img src="/favicon.svg" alt="FE TeamPulse logo" className="h-5 w-5 object-contain" />
-          </span>
+          <img
+            src="/favicon.svg"
+            alt="FE TeamPulse logo"
+            className="h-8 w-8 rounded-xl shrink-0 shadow-xs object-contain"
+          />
           <div className="hidden sm:flex items-center gap-2">
             <span className="font-display text-sm font-extrabold tracking-tight text-[var(--ink)]">
               FE TeamPulse
