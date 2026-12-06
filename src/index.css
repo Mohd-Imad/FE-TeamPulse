@@ -292,11 +292,17 @@
   /* Segmented Tabs */
   .ui-tab {
     color: var(--muted);
-    @apply relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold hover:text-slate-900 dark:hover:text-white cursor-pointer transition-all;
+    @apply relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all;
   }
 
-  .ui-tab-active {
+  .ui-tab:not(.ui-tab-active):hover {
+    color: var(--ink);
+  }
+
+  .ui-tab-active,
+  .ui-tab-active:hover {
     background: linear-gradient(135deg, #1a266e 0%, #6d192b 100%);
-    @apply text-white shadow-xs;
+    color: #ffffff;
+    @apply shadow-xs;
   }
 }
