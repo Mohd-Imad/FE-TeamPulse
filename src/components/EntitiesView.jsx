@@ -33,6 +33,9 @@ export default function EntitiesView({
 }) {
   const isAdmin = currentUser?.role === 'admin';
   const canManageProjects = ['admin', 'manager', 'team_leader'].includes(currentUser?.role);
+  const visibleCategories = isAdmin
+    ? categories
+    : categories.filter((c) => tasks.some((t) => t.categoryId === c.id));
 
   const [compName, setCompName] = useState('');
   const [compColor, setCompColor] = useState(COLOR_PALETTE[1]);
@@ -135,7 +138,11 @@ export default function EntitiesView({
           )}
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {companies.map((item) => {
+            {companies.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-400">
+                No companies are currently assigned to you.
+              </p>
+            ) : companies.map((item) => {
               const count = tasks.filter((t) => t.companyId === item.id).length;
               const itemProjects = projects.filter((p) => p.companyId === item.id);
               const isEditing = editingCompId === item.id;
@@ -351,7 +358,7 @@ export default function EntitiesView({
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                Categories ({categories.length})
+                Categories ({visibleCategories.length})
               </h2>
               <p className="text-xs text-slate-400">Company &amp; POC workstreams</p>
             </div>
@@ -392,7 +399,11 @@ export default function EntitiesView({
           )}
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {categories.map((cat) => {
+            {visibleCategories.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-400">
+                No categories linked to your assigned tasks yet.
+              </p>
+            ) : visibleCategories.map((cat) => {
               const count = tasks.filter((t) => t.categoryId === cat.id).length;
               const isEditing = editingCatId === cat.id;
 

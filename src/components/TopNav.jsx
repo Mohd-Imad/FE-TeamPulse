@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Menu, Search, Plus, Moon, Sun, Settings, KeyRound, LogOut, X } from 'lucide-react';
 import { ROLE_META, getInitials } from '../utils/constants';
+import BrandLogo from './BrandLogo';
 
 /**
  * Modern frosted-glass top bar: brand mark, centered search + Create action, and account menu.
@@ -45,17 +46,8 @@ export default function TopNav({
         <button onClick={onOpenMobileMenu} className="ui-icon-btn lg:hidden" aria-label="Open menu">
           <Menu className="h-5 w-5" />
         </button>
-        <div className="flex items-center gap-2.5 px-1">
-          <img
-            src="/favicon.svg"
-            alt="FE TeamPulse logo"
-            className="h-8 w-8 rounded-xl shrink-0 shadow-xs object-contain"
-          />
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="font-display text-sm font-extrabold tracking-tight text-[var(--ink)]">
-              FE TeamPulse
-            </span>
-          </div>
+        <div className="px-1">
+          <BrandLogo size="sm" />
         </div>
       </div>
 

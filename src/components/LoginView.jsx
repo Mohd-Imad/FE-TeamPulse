@@ -4,8 +4,6 @@ import {
   User,
   LogIn,
   ShieldCheck,
-  Sun,
-  Moon,
   ArrowRight,
   Layers,
   Clock,
@@ -14,6 +12,7 @@ import {
 import { api } from '../api/client';
 import { ROLE_META, getInitials } from '../utils/constants';
 import PasswordInput from './PasswordInput';
+import BrandLogo, { BrandMark } from './BrandLogo';
 
 const SHOW_DEV_QUICK_LOGIN = import.meta.env.DEV;
 
@@ -35,7 +34,7 @@ const HERO_FEATURES = [
   },
 ];
 
-export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }) {
+export default function LoginView({ onLoginSuccess }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -77,28 +76,26 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
   const userById = Object.fromEntries(demoAccounts.map((u) => [u.id, u]));
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg)] text-[var(--ink)]">
+    <div
+      className="min-h-screen grid lg:grid-cols-2 bg-white text-[#141833]"
+      style={{
+        '--bg': '#f4f5fa',
+        '--surface': '#ffffff',
+        '--surface-2': '#f8fafc',
+        '--line': '#d4dceb',
+        '--ink': '#141833',
+        '--muted': '#5c6382',
+      }}
+    >
       {/* Left Hero Panel (Landing Showcase) */}
       <aside className="hidden lg:flex flex-col justify-between relative overflow-hidden theme-hero-gradient text-white p-12 xl:p-14">
-        <div className="pointer-events-none absolute top-0 left-0 w-72 h-72 theme-stripe-pattern opacity-70 [mask-image:radial-gradient(circle_at_top_left,black_20%,transparent_72%)]" />
+        <BrandMark className="pointer-events-none absolute top-8 right-10 w-64 h-64 text-white/[0.06]" />
         <div className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#3a47ad]/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -right-16 h-80 w-80 rounded-full bg-[#8f1c2e]/35 blur-3xl" />
 
         {/* Brand Header */}
-        <div className="relative z-10 flex items-center gap-3.5">
-          <img
-            src="/favicon.svg"
-            alt="FE TeamPulse logo"
-            className="h-11 w-11 rounded-xl shrink-0 shadow-md object-contain"
-          />
-          <div>
-            <span className="font-display text-lg font-extrabold tracking-tight text-white block leading-tight">
-              FE TeamPulse
-            </span>
-            <span className="text-[11px] font-medium text-white/70">
-              Team Operations &amp; Shift Hub
-            </span>
-          </div>
+        <div className="relative z-10">
+          <BrandLogo size="lg" inverted />
         </div>
 
         {/* Core Hero Copy & Feature Highlights */}
@@ -151,50 +148,27 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
         <div className="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-[#1a266e] via-[#8b1b2d] to-[#1a266e]" />
       </aside>
 
-      {/* Right Sign-In Panel */}
-      <main className="flex flex-col justify-center bg-[var(--surface)] text-[var(--ink)] px-4 py-12 sm:px-8 lg:px-12 relative">
-        <button
-          type="button"
-          onClick={onToggleDarkMode}
-          className="fixed top-4 right-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-2.5 text-[var(--muted)] hover:text-[var(--ink)] shadow-xs transition-colors cursor-pointer z-20"
-          title="Toggle theme"
-          aria-label="Toggle theme"
-        >
-          {darkMode ? (
-            <Sun className="h-4 w-4 text-amber-400" />
-          ) : (
-            <Moon className="h-4 w-4 text-[#2a3693]" />
-          )}
-        </button>
-
+      {/* Right Sign-In Panel (Light Theme) */}
+      <main className="flex flex-col justify-center bg-white text-[#141833] px-4 py-12 sm:px-8 lg:px-12 relative">
         <div className="w-full max-w-md mx-auto animate-fade-up space-y-6">
           {/* Mobile Brand Mark */}
-          <div className="flex lg:hidden items-center gap-3 pb-2 border-b border-[var(--line)]">
-            <img
-              src="/favicon.svg"
-              alt="FE TeamPulse logo"
-              className="h-10 w-10 rounded-xl shrink-0 shadow-xs object-contain"
-            />
-            <div>
-              <span className="font-display text-base font-extrabold tracking-tight text-[var(--ink)] block leading-tight">
-                FE TeamPulse
-              </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d7191f] dark:text-[#f7a8ab]">
-                Team Operations Portal
-              </span>
-            </div>
+          <div className="flex lg:hidden items-center justify-between gap-3 pb-3 border-b border-[#d4dceb]">
+            <BrandLogo size="md" forceLight />
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#931d34]">
+              Team Portal
+            </span>
           </div>
 
           {/* Sign-In Header */}
           <div className="space-y-1.5">
-            <p className="hidden lg:block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8b1b2d] dark:text-[#f7a8ab]">
+            <p className="hidden lg:block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8b1b2d]">
               Workspace Sign In
             </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141833]">
               Welcome back
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--muted)]">
-              Sign in with your FE TeamPulse credentials to access your team&apos;s tasks and attendance.
+            <p className="text-xs sm:text-sm text-[#5c6382]">
+              Sign in with your account credentials to continue.
             </p>
           </div>
 

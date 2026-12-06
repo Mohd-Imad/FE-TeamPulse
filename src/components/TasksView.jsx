@@ -602,8 +602,8 @@ export default function TasksView({
                 onDrop={(e) => handleDrop(e, statusKey)}
                 className={`rounded-2xl p-3 min-h-[28rem] flex flex-col gap-2.5 border transition-all ${
                   isTarget
-                    ? 'bg-indigo-50/70 dark:bg-indigo-500/10 border-dashed border-indigo-400 dark:border-indigo-500'
-                    : 'bg-slate-100/70 dark:bg-slate-900/50 border-slate-200/70 dark:border-slate-800/70'
+                    ? 'bg-indigo-50/90 dark:bg-indigo-500/15 border-dashed border-indigo-400 dark:border-indigo-500 shadow-md'
+                    : 'bg-[#f8fafc] dark:bg-[#232a3f] border-[var(--line)] shadow-[0_6px_20px_-4px_rgba(15,23,42,0.11)]'
                 }`}
               >
                 <div className="flex items-center gap-2 px-1 pt-0.5 pb-1">

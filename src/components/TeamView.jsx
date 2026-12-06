@@ -5,6 +5,8 @@ import {
   Pencil,
   Trash2,
   GitBranch,
+  List,
+  Network,
   Shield,
   Check,
   X,
@@ -131,6 +133,7 @@ export default function TeamView({
   const [error, setError] = useState('');
   const [editingTeamUserId, setEditingTeamUserId] = useState(null);
   const [editingTeamValue, setEditingTeamValue] = useState('');
+  const [viewMode, setViewMode] = useState('list');
 
   const visibleSet = new Set(visibleUserIds);
 
@@ -264,6 +267,20 @@ export default function TeamView({
       })),
   ];
 
+  const hasManagerInScope = scopedUsers.some((u) => u.role === 'manager');
+  const visibleRoleKeys = [
+    ...(isAdmin ? ['admin'] : []),
+    ...(hasManagerInScope ? ['manager'] : []),
+    'team_leader',
+    'video_editor',
+  ];
+  const roleGridClass =
+    visibleRoleKeys.length <= 2
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : visibleRoleKeys.length === 3
+      ? 'grid-cols-1 sm:grid-cols-3'
+      : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4';
+
   return (
     <>
       <div className="space-y-6 animate-fade-up">
@@ -274,22 +291,58 @@ export default function TeamView({
             Team &amp; Hierarchy
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Role structure: Admin &rarr; Manager &rarr; Team Leader &rarr; Video Editor.
+            Role structure: {visibleRoleKeys.map((rKey) => ROLE_META[rKey].label).join(' → ')}.
           </p>
         </div>
-        {isAdmin && (
-          <button
-            onClick={openAddModal}
-            className="ui-btn-primary"
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          <div
+            role="group"
+            aria-label="Team view switcher"
+            className="inline-flex items-center rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-1 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.12)]"
           >
-            <Plus className="h-4 w-4" /> Add Team Member
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              title="Team Directory (List)"
+              aria-label="Team Directory List View"
+              aria-pressed={viewMode === 'list'}
+              className={`h-9 w-11 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-[#1d2875] theme-hero-gradient text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-300 hover:text-[var(--ink)] hover:bg-[var(--surface-2)]'
+              }`}
+            >
+              <List className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('tree')}
+              title="Organization Hierarchy (Tree)"
+              aria-label="Organization Tree Hierarchy View"
+              aria-pressed={viewMode === 'tree'}
+              className={`h-9 w-11 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                viewMode === 'tree'
+                  ? 'bg-[#1d2875] theme-hero-gradient text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-300 hover:text-[var(--ink)] hover:bg-[var(--surface-2)]'
+              }`}
+            >
+              <Network className="h-4 w-4" />
+            </button>
+          </div>
+          {isAdmin && (
+            <button
+              onClick={openAddModal}
+              className="ui-btn-primary"
+            >
+              <Plus className="h-4 w-4" /> Add Team Member
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Role Permissions Legend */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        {['admin', 'manager', 'team_leader', 'video_editor'].map((rKey) => {
+      <div className={`grid ${roleGridClass} gap-3.5`}>
+        {visibleRoleKeys.map((rKey) => {
           const meta = ROLE_META[rKey];
           const count = scopedUsers.filter((u) => u.role === rKey).length;
           return (
@@ -313,6 +366,7 @@ export default function TeamView({
       </div>
 
       {/* Visual Reporting Org Tree */}
+      {viewMode === 'tree' && (
       <div className="ui-card p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -342,8 +396,10 @@ export default function TeamView({
           ))}
         </div>
       </div>
+      )}
 
       {/* Team Directory Table */}
+      {viewMode === 'list' && (
       <div className="ui-card p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-sky-500" />
@@ -526,6 +582,7 @@ export default function TeamView({
           </table>
         </div>
       </div>
+      )}
       </div>
 
       {/* Add / Edit Member Modal (Admin) */}

@@ -10,7 +10,8 @@ import {
   Database,
   X,
 } from 'lucide-react';
-import { isOverdue } from '../utils/date';
+import { isDueToday, isOverdue } from '../utils/date';
+import BrandLogo from './BrandLogo';
 
 const NAV_SECTIONS = [
   {
@@ -57,29 +58,20 @@ export default function Sidebar({
   categories,
   selectedCompanyFilter,
   onQuickCompanyFilter,
+  onNavigateTasks,
   onOpenDbModal,
   mobileOpen,
   onCloseMobile,
 }) {
-  const openTasks = tasks.filter((t) => t.status !== 'done').length;
+  const dueTodayCount = tasks.filter((t) => t.status !== 'done' && isDueToday(t)).length;
   const overdueCount = tasks.filter((t) => isOverdue(t)).length;
 
   const content = (
     <div className="flex h-full flex-col bg-gradient-to-b from-[#edf1fd]/95 via-white/95 to-[#f9eaf0]/95 dark:bg-none dark:bg-[#232a3f]/95 border-r border-[var(--line)] w-64 select-none">
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {/* Mobile header */}
         <div className="flex items-center justify-between gap-2 px-1.5 lg:hidden">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src="/favicon.svg"
-              alt="FE TeamPulse logo"
-              className="h-8 w-8 rounded-xl shrink-0 shadow-xs object-contain"
-            />
-            <div className="min-w-0">
-              <p className="font-display text-sm font-extrabold text-[var(--ink)] truncate">FE TeamPulse</p>
-              <p className="text-[11px] text-[var(--muted)] truncate">Task Workspace</p>
-            </div>
-          </div>
+          <BrandLogo size="sm" />
           {mobileOpen && (
             <button onClick={onCloseMobile} className="ui-icon-btn" aria-label="Close sidebar">
               <X className="h-4 w-4" />
@@ -87,8 +79,48 @@ export default function Sidebar({
           )}
         </div>
 
-        {NAV_SECTIONS.map((section) => (
-          <nav key={section.title} className="space-y-1">
+        {NAV_SECTIONS.map((section, idx) => (
+          <React.Fragment key={section.title}>
+            {idx === 0 && (
+              <div className="ui-panel p-3 space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+                  Today&apos;s Pulse
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigateTasks?.({ tab: 'today' });
+                      onCloseMobile?.();
+                    }}
+                    className="text-left ui-raised p-2.5 cursor-pointer"
+                  >
+                    <div className="font-display text-lg font-extrabold text-[var(--ink)] leading-tight tabular-nums">
+                      {dueTodayCount}
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)] mt-0.5">Due Today</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigateTasks?.({ tab: 'overdue' });
+                      onCloseMobile?.();
+                    }}
+                    className="text-left ui-raised p-2.5 cursor-pointer"
+                  >
+                    <div
+                      className={`font-display text-lg font-extrabold leading-tight tabular-nums ${
+                        overdueCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      {overdueCount}
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)] mt-0.5">Overdue</div>
+                  </button>
+                </div>
+              </div>
+            )}
+          <nav className="space-y-1">
             <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
               {section.title}
             </p>
@@ -103,29 +135,6 @@ export default function Sidebar({
                     onSelectView(item.id);
                     onCloseMobile?.();
                   }}
-                  trailing={
-                    item.id === 'tasks' && openTasks > 0 ? (
-                      <span className="flex items-center gap-1">
-                        {overdueCount > 0 && (
-                          <span
-                            className="rounded-full bg-rose-500 text-white px-1.5 py-px text-[10px] font-bold tabular-nums"
-                            title={`${overdueCount} overdue`}
-                          >
-                            {overdueCount}
-                          </span>
-                        )}
-                        <span
-                          className={`rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)]'
-                          }`}
-                        >
-                          {openTasks}
-                        </span>
-                      </span>
-                    ) : null
-                  }
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
@@ -133,6 +142,7 @@ export default function Sidebar({
               );
             })}
           </nav>
+          </React.Fragment>
         ))}
 
         {/* Companies */}

@@ -1,40 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="bgLight" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#F1F5F9" />
-    </linearGradient>
-    <linearGradient id="feRed" x1="10" y1="16" x2="44" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F43F5E" />
-      <stop offset="55%" stop-color="#E11D48" />
-      <stop offset="100%" stop-color="#BE123C" />
-    </linearGradient>
-    <linearGradient id="arcTop" x1="12" y1="18" x2="44" y2="9" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.35" />
-      <stop offset="100%" stop-color="#E11D48" />
-    </linearGradient>
-    <linearGradient id="arcBot" x1="50" y1="45" x2="19" y2="55" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.35" />
-      <stop offset="100%" stop-color="#E11D48" />
-    </linearGradient>
-  </defs>
-
-  <!-- Crisp light squircle background -->
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bgLight)" stroke="#CBD5E1" stroke-width="1.5" />
-
-  <!-- Orbital arcs & nodes -->
-  <path d="M12 21C17 11 31 6 43 10" stroke="url(#arcTop)" stroke-width="2" stroke-linecap="round" />
-  <circle cx="43.5" cy="10.2" r="2.6" fill="#E11D48" />
-  <path d="M50 45C44 53 31 57 19 54" stroke="url(#arcBot)" stroke-width="2" stroke-linecap="round" />
-  <circle cx="18.5" cy="53.8" r="2.6" fill="#E11D48" />
-
-  <!-- Bold FE mark -->
-  <path d="M30 16H44V30L30 16Z" fill="url(#feRed)" />
-  <path d="M16 16H26L10 32V22L16 16Z" fill="url(#feRed)" />
-  <path d="M29 19L34 24L10 48V38L29 19Z" fill="url(#feRed)" />
-  <path d="M37 27L42 32L24 50H14L37 27Z" fill="url(#feRed)" />
-
-  <!-- High-contrast heartbeat pulse line with clean white cutout -->
-  <path d="M31 38H38.5L41.5 33L45.5 44L49.5 25L53.5 41L56 38H60.5" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M31 38H38.5L41.5 33L45.5 44L49.5 25L53.5 41L56 38H60.5" stroke="#E11D48" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <rect width="64" height="64" rx="16" fill="#071156" />
+  <g fill="#ffffff">
+    <path d="M28 12H50V34L28 12Z" />
+    <path d="M10 27L24 13L28 17L10 35V27Z" />
+    <path d="M10 40L30.5 19.5L35 24L10 49V40Z" />
+    <path d="M12 52L37.5 26.5L42 31L21 52H12Z" />
+    <path d="M26 52L44.5 33.5L49 38L35 52H26Z" />
+  </g>
+  <path
+    d="M23 41H29.5L32.5 36L36.5 47L41 27L45.5 44L48.5 41H55"
+    stroke="#071156"
+    stroke-width="6.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M23 41H29.5L32.5 36L36.5 47L41 27L45.5 44L48.5 41H55"
+    stroke="#ff2e55"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>

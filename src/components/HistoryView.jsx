@@ -254,7 +254,7 @@ export default function HistoryView({
                 <span className="text-[11px] text-slate-400">({group.items.length})</span>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 shadow-xs overflow-hidden">
+              <div className="ui-card divide-y divide-slate-100 dark:divide-slate-700/60 overflow-hidden">
                 {group.items.map((entry) => {
                   const meta = HISTORY_ACTION_META[entry.action] || HISTORY_ACTION_META.updated;
                   const roleMeta = ROLE_META[entry.actorRole];

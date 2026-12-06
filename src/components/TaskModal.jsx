@@ -46,6 +46,7 @@ export default function TaskModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
+  const canAssignAdmin = currentUser?.role === 'admin';
   const teamScopedUsers = getScopedTeamUsers(users, currentUser, { activeOnly: true });
   const assignableSet = new Set(assignableUserIds);
   const assignableUsers = teamScopedUsers.filter(
@@ -394,7 +395,7 @@ export default function TaskModal({
               <p className="ui-hint mt-0">
                 {canAssignAdmin
                   ? 'Assign this task to any active team member.'
-                  : 'Assign to Managers, Team Leaders, or Video Editors.'}
+                  : 'Assign this task within your respective team.'}
               </p>
             </div>
           </div>

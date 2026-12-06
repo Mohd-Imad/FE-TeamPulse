@@ -16,6 +16,7 @@ import TaskModal from './components/TaskModal';
 import DbBackupModal from './components/DbBackupModal';
 import PasswordModal from './components/PasswordModal';
 import MissedAttendanceModal from './components/MissedAttendanceModal';
+import { BrandMark } from './components/BrandLogo';
 
 const DEFAULT_FILTERS = {
   scope: 'all',
@@ -341,19 +342,24 @@ export default function App() {
   }
 
   if (!token) {
-    return (
-      <LoginView
-        onLoginSuccess={handleLoginSuccess}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode((d) => !d)}
-      />
-    );
+    return <LoginView onLoginSuccess={handleLoginSuccess} />;
   }
 
   const currentUser = workspace.currentUser;
 
   return (
-    <div className="min-h-screen flex flex-col text-[var(--ink)] overflow-x-clip">
+    <div className="min-h-screen flex flex-col text-[var(--ink)] overflow-x-clip relative">
+      {/* Subtle two-tone FE TeamPulse emblem + pulse watermark across workspace pages */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 lg:left-64 z-0 flex items-center justify-center overflow-hidden select-none opacity-[0.06] dark:opacity-[0.055]"
+      >
+        <BrandMark
+          className="w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] text-[#931d34] dark:text-[#f2556d]"
+          pulseClassName="text-[#2e4391] dark:text-white"
+        />
+      </div>
+
       <TopNav
         currentUser={currentUser}
         searchValue={filters.search}
@@ -370,7 +376,7 @@ export default function App() {
         onOpenMobileMenu={() => setMobileMenuOpen(true)}
       />
 
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 relative z-10">
       <Sidebar
         currentUser={currentUser}
         activeView={activeView}
@@ -380,6 +386,7 @@ export default function App() {
         categories={workspace.categories}
         selectedCompanyFilter={filters.companyId}
         onQuickCompanyFilter={handleQuickCompanyFilter}
+        onNavigateTasks={handleNavigateTasks}
         onOpenDbModal={() => setDbModalOpen(true)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
