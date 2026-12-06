@@ -237,3 +237,17 @@ export const ATTENDANCE_META = {
     dot: 'bg-orange-500',
   },
 };
+
+/** Return users belonging to currentUser's respective team (excluding Admin for non-admins). */
+export function getScopedTeamUsers(users = [], currentUser, { activeOnly = false } = {}) {
+  const pool = activeOnly ? users.filter((u) => u.isActive !== false) : users;
+  if (!currentUser) return [];
+  if (currentUser.role === 'admin') return pool;
+  const myTeam = String(currentUser.teamName || '').trim().toLowerCase();
+  if (!myTeam) return pool.filter((u) => u.id === currentUser.id);
+  return pool.filter(
+    (u) =>
+      u.id === currentUser.id ||
+      (u.role !== 'admin' && String(u.teamName || '').trim().toLowerCase() === myTeam)
+  );
+}

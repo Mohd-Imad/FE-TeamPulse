@@ -81,12 +81,21 @@ export function getVisibleUserIds(users = [], currentUser) {
 
 export function getAssignableUserIds(users = [], currentUser) {
   if (!currentUser) return new Set();
+  const uid = String(currentUser.id || currentUser._id);
   const activeUsers = users.filter((u) => u.isActive !== false);
-  const canAssignAdmin = currentUser.role === 'admin';
+  if (currentUser.role === 'admin') {
+    return new Set(activeUsers.map((u) => String(u.id || u._id)));
+  }
 
+  const myTeam = String(currentUser.teamName || '').trim().toLowerCase();
   return new Set(
     activeUsers
-      .filter((u) => canAssignAdmin || u.role !== 'admin')
+      .filter((u) => {
+        const targetId = String(u.id || u._id);
+        if (targetId === uid) return true;
+        if (!myTeam || u.role === 'admin') return false;
+        return String(u.teamName || '').trim().toLowerCase() === myTeam;
+      })
       .map((u) => String(u.id || u._id))
   );
 }

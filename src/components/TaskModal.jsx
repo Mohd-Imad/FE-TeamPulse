@@ -8,6 +8,7 @@ import {
   HISTORY_ACTION_META,
   getEntityConfigForCategory,
   getTaskHistoryList,
+  getScopedTeamUsers,
 } from '../utils/constants';
 import EntitySelect, { resolveCompanyIdForCategory } from './EntitySelect';
 import SelectDropdown from './SelectDropdown';
@@ -45,13 +46,10 @@ export default function TaskModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const canAssignAdmin = currentUser?.role === 'admin' || currentUser?.role === 'manager';
+  const teamScopedUsers = getScopedTeamUsers(users, currentUser, { activeOnly: true });
   const assignableSet = new Set(assignableUserIds);
-  const assignableUsers = users.filter(
-    (u) =>
-      u.isActive !== false &&
-      (canAssignAdmin || u.role !== 'admin') &&
-      (assignableSet.size === 0 || assignableSet.has(u.id))
+  const assignableUsers = teamScopedUsers.filter(
+    (u) => assignableSet.size === 0 || assignableSet.has(u.id)
   );
   const canManageProjects = ['admin', 'manager', 'team_leader'].includes(currentUser?.role);
 

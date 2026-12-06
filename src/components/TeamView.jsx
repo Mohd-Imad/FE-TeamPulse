@@ -13,7 +13,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { Breadcrumb } from './PageHeader';
-import { ROLE_META, COLOR_PALETTE, getInitials } from '../utils/constants';
+import { ROLE_META, COLOR_PALETTE, getInitials, getScopedTeamUsers } from '../utils/constants';
 import SelectDropdown from './SelectDropdown';
 import PasswordInput from './PasswordInput';
 
@@ -134,9 +134,14 @@ export default function TeamView({
 
   const visibleSet = new Set(visibleUserIds);
 
+  const scopedUsers = useMemo(
+    () => getScopedTeamUsers(users, currentUser),
+    [users, currentUser]
+  );
+
   const tasksByUser = useMemo(() => {
     const map = {};
-    users.forEach((u) => {
+    scopedUsers.forEach((u) => {
       map[u.id] = { open: 0, done: 0 };
     });
     tasks.forEach((t) => {
@@ -145,10 +150,10 @@ export default function TeamView({
       else map[t.assigneeId].open += 1;
     });
     return map;
-  }, [users, tasks]);
+  }, [scopedUsers, tasks]);
 
   const orgRoots = useMemo(() => {
-    const nodeMap = new Map(users.map((u) => [u.id, { ...u, children: [] }]));
+    const nodeMap = new Map(scopedUsers.map((u) => [u.id, { ...u, children: [] }]));
     const roots = [];
     nodeMap.forEach((node) => {
       if (node.managerId && nodeMap.has(node.managerId)) {
@@ -158,7 +163,7 @@ export default function TeamView({
       }
     });
     return roots;
-  }, [users]);
+  }, [scopedUsers]);
 
   function resetMemberForm() {
     setEditingUser(null);
@@ -224,7 +229,7 @@ export default function TeamView({
     }
   }
 
-  const userLookup = Object.fromEntries(users.map((u) => [u.id, u]));
+  const userLookup = Object.fromEntries(scopedUsers.map((u) => [u.id, u]));
   const compLookup = Object.fromEntries(companies.map((c) => [c.id, c]));
   const existingTeamNames = useMemo(
     () => Array.from(new Set(users.map((u) => (u.teamName || '').trim()).filter(Boolean))).sort(),
@@ -286,7 +291,7 @@ export default function TeamView({
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {['admin', 'manager', 'team_leader', 'video_editor'].map((rKey) => {
           const meta = ROLE_META[rKey];
-          const count = users.filter((u) => u.role === rKey).length;
+          const count = scopedUsers.filter((u) => u.role === rKey).length;
           return (
             <div
               key={rKey}
@@ -313,15 +318,15 @@ export default function TeamView({
           <div className="flex items-center gap-2">
             <GitBranch className="h-4 w-4 text-indigo-500" />
             <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-              Organization Tree ({users.length} members)
+              Organization Tree ({scopedUsers.length} member{scopedUsers.length === 1 ? '' : 's'})
             </h2>
           </div>
           <span className="text-xs text-slate-400">
             {isAdmin
               ? 'Full organization visibility'
-              : currentUser?.role === 'team_leader'
-              ? `${currentUser?.teamName || 'Your'} team (${visibleSet.size} member${visibleSet.size === 1 ? '' : 's'})`
-              : 'Your assigned tasks only'}
+              : currentUser?.teamName
+              ? `${currentUser.teamName} (${scopedUsers.length} member${scopedUsers.length === 1 ? '' : 's'})`
+              : `${scopedUsers.length} member${scopedUsers.length === 1 ? '' : 's'}`}
           </span>
         </div>
 
@@ -343,7 +348,7 @@ export default function TeamView({
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-sky-500" />
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-            Team Directory
+            Team Directory{!isAdmin && currentUser?.teamName ? ` · ${currentUser.teamName}` : ''}
           </h2>
         </div>
 
@@ -361,7 +366,7 @@ export default function TeamView({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {users.map((u) => {
+              {scopedUsers.map((u) => {
                 const roleMeta = ROLE_META[u.role] || ROLE_META.video_editor;
                 const mgr = u.managerId ? userLookup[u.managerId] : null;
                 return (

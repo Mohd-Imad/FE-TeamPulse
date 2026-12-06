@@ -79,9 +79,10 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg)] text-[var(--ink)]">
       {/* Left Hero Panel (Landing Showcase) */}
-      <aside className="hidden lg:flex flex-col justify-between relative overflow-hidden bg-[#18215e] text-white p-12 xl:p-14 tread">
-        <div className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#3a47ad]/35 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-12 -left-24 h-72 w-72 rounded-full bg-[#d7191f]/15 blur-3xl" />
+      <aside className="hidden lg:flex flex-col justify-between relative overflow-hidden theme-hero-gradient text-white p-12 xl:p-14">
+        <div className="pointer-events-none absolute top-0 left-0 w-56 h-56 theme-stripe-pattern opacity-90" />
+        <div className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#3a47ad]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 -right-16 h-80 w-80 rounded-full bg-[#8f1c2e]/35 blur-3xl" />
 
         {/* Brand Header */}
         <div className="relative z-10 flex items-center gap-3.5">
@@ -147,7 +148,7 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
         </div>
 
         {/* Bottom Accent Strip */}
-        <div className="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-[#2a3693] via-[#d7191f] to-[#2a3693]" />
+        <div className="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-[#1a266e] via-[#8b1b2d] to-[#1a266e]" />
       </aside>
 
       {/* Right Sign-In Panel */}
@@ -186,7 +187,7 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
 
           {/* Sign-In Header */}
           <div className="space-y-1.5">
-            <p className="hidden lg:block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#2a3693] dark:text-[#b3b9dc]">
+            <p className="hidden lg:block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8b1b2d] dark:text-[#f7a8ab]">
               Workspace Sign In
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">

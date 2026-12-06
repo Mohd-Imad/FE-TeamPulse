@@ -13,14 +13,14 @@
   --radius-2xl: 1rem;
   --radius-3xl: 1.5rem;
 
-  /* Navy-Indigo brand ramp */
+  /* Navy-Indigo brand ramp (400/300 kept bright for crisp dark-mode contrast) */
   --color-indigo-50: #eef0fb;
   --color-indigo-100: #d9ddf5;
-  --color-indigo-200: #b3baea;
-  --color-indigo-300: #8590da;
-  --color-indigo-400: #5865c4;
-  --color-indigo-500: #3a47ad;
-  --color-indigo-600: #1e2a78;
+  --color-indigo-200: #b8bff7;
+  --color-indigo-300: #99a4f2;
+  --color-indigo-400: #8794ee;
+  --color-indigo-500: #4c5bc9;
+  --color-indigo-600: #24328c;
   --color-indigo-700: #18215e;
   --color-indigo-800: #121944;
   --color-indigo-900: #0b0f2b;
@@ -32,30 +32,18 @@
   --surface-2: #f8f9fc;
   --line: #e4e7f0;
   --ink: #141833;
-  --muted: #646b8a;
+  --muted: #5c6382;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #181c3a;
-  --surface: #21264b;
-  --surface-2: #2a3058;
-  --line: #3a4174;
-  --ink: #f1f2fb;
-  --muted: #b3b9dc;
+  --bg: #1e2436;
+  --surface: #252c42;
+  --surface-2: #2f3752;
+  --line: #3d4766;
+  --ink: #f8fafc;
+  --muted: #cbd5e1;
   color-scheme: dark;
-
-  --color-slate-50: #181c3a;
-  --color-slate-100: #2a3058;
-  --color-slate-200: #3a4174;
-  --color-slate-300: #b3b9dc;
-  --color-slate-400: #9da4cc;
-  --color-slate-500: #858db8;
-  --color-slate-600: #c3c8e6;
-  --color-slate-700: #3a4174;
-  --color-slate-800: #2a3058;
-  --color-slate-900: #21264b;
-  --color-slate-950: #12163a;
 }
 
 @layer base {
@@ -65,12 +53,22 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--bg);
+    background-color: #f3f5fc;
+    background-image: linear-gradient(135deg, #e5ebfc 0%, #f5f6fc 48%, #f9eef3 78%, #f5dce4 100%);
+    background-attachment: fixed;
     color: var(--ink);
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .dark body {
+    background-color: #1e2436;
+    background-image:
+      radial-gradient(circle at 0% 0%, rgba(42, 54, 147, 0.16) 0%, transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(140, 29, 51, 0.12) 0%, transparent 45%);
+    background-attachment: fixed;
   }
 
   h1,
@@ -103,6 +101,19 @@
 .tread {
   background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1.2px, transparent 1.3px);
   background-size: 12px 12px;
+}
+
+.theme-hero-gradient {
+  background-color: #141c54;
+  background-image: linear-gradient(135deg, #1a266e 0%, #141c54 46%, #451839 78%, #7f192b 100%);
+}
+
+.theme-stripe-pattern {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(166, 25, 50, 0.38) 0 11px,
+    transparent 11px 25px
+  );
 }
 
 .tread-dark {
@@ -163,31 +174,31 @@
   .ui-card {
     background-color: var(--surface);
     border: 1px solid var(--line);
-    @apply rounded-2xl shadow-[0_1px_3px_rgba(20,24,51,0.05)] transition-all duration-200;
+    @apply bg-gradient-to-br from-white via-white to-[#fdf5f8] dark:bg-none rounded-2xl shadow-[0_1px_3px_rgba(20,24,51,0.05)] transition-all duration-200;
   }
 
   .ui-card-interactive {
     background-color: var(--surface);
     border: 1px solid var(--line);
-    @apply rounded-2xl shadow-[0_1px_3px_rgba(20,24,51,0.05)] hover:shadow-md hover:shadow-[#141833]/[0.07] dark:hover:shadow-black/35 hover:-translate-y-0.5 transition-all duration-200;
+    @apply bg-gradient-to-br from-white via-white to-[#fdf5f8] dark:bg-none rounded-2xl shadow-[0_1px_3px_rgba(20,24,51,0.05)] hover:shadow-md hover:shadow-[#141833]/[0.07] dark:hover:shadow-black/30 hover:-translate-y-0.5 transition-all duration-200;
   }
 
   .ui-raised {
     background-color: var(--surface);
     border: 1px solid var(--line);
-    @apply rounded-xl shadow-[0_1px_2px_rgba(20,24,51,0.05)] hover:shadow-md hover:border-[#5865c4]/60 transition-all duration-150;
+    @apply rounded-xl shadow-[0_1px_2px_rgba(20,24,51,0.05)] hover:shadow-md hover:border-[#8794ee]/60 transition-all duration-150;
   }
 
   .ui-panel {
     background-color: var(--surface-2);
     border: 1px solid var(--line);
-    @apply rounded-2xl p-3.5;
+    @apply bg-gradient-to-br from-[#f1f4fc] via-[#f8f8fc] to-[#faeff4] dark:bg-none rounded-2xl p-3.5;
   }
 
   .ui-popover {
     background-color: var(--surface);
     border: 1px solid var(--line);
-    @apply rounded-2xl shadow-xl shadow-[#141833]/12 dark:shadow-black/50;
+    @apply rounded-2xl shadow-xl shadow-[#141833]/12 dark:shadow-black/45;
   }
 
   /* Form controls */
@@ -220,7 +231,12 @@
   .ui-checkbox {
     border: 1.5px solid var(--line);
     background-color: var(--surface);
-    @apply appearance-none h-4 w-4 shrink-0 rounded-md cursor-pointer transition-all grid place-content-center checked:bg-indigo-600 checked:border-indigo-600 hover:border-indigo-500;
+    @apply appearance-none h-4 w-4 shrink-0 rounded-md cursor-pointer transition-all grid place-content-center hover:border-[#7f192b];
+  }
+
+  .ui-checkbox:checked {
+    background: linear-gradient(135deg, #1a266e 0%, #7f192b 100%);
+    border-color: #1a266e;
   }
 
   .ui-checkbox:checked::before {
@@ -241,7 +257,8 @@
   }
 
   .ui-btn-primary {
-    @apply bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white shadow-sm shadow-indigo-600/20;
+    background: linear-gradient(135deg, #1a266e 0%, #222f82 58%, #6d192b 100%);
+    @apply hover:brightness-110 active:brightness-95 text-white shadow-sm shadow-[#1a266e]/25;
   }
 
   .ui-btn-secondary,
@@ -279,7 +296,7 @@
   }
 
   .ui-tab-active {
-    background-color: var(--surface);
-    @apply text-indigo-600 dark:text-white shadow-xs;
+    background: linear-gradient(135deg, #1a266e 0%, #6d192b 100%);
+    @apply text-white shadow-xs;
   }
 }

@@ -39,7 +39,8 @@ export default function TopNav({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 h-14 shrink-0 flex items-center gap-3 px-4 bg-[var(--surface)]/92 backdrop-blur-md border-b border-[var(--line)]">
+    <header className="sticky top-0 z-40 h-14 shrink-0 flex items-center gap-3 px-4 bg-gradient-to-r from-[#eef1fc]/95 via-white/95 to-[#faebf0]/95 dark:bg-none dark:bg-[#232a3f]/95 backdrop-blur-md border-b border-[var(--line)] relative">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] theme-hero-gradient" />
       <div className="flex items-center gap-2 shrink-0">
         <button onClick={onOpenMobileMenu} className="ui-icon-btn lg:hidden" aria-label="Open menu">
           <Menu className="h-5 w-5" />

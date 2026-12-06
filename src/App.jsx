@@ -353,7 +353,7 @@ export default function App() {
   const currentUser = workspace.currentUser;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-clip">
+    <div className="min-h-screen flex flex-col text-[var(--ink)] overflow-x-clip">
       <TopNav
         currentUser={currentUser}
         searchValue={filters.search}
@@ -413,6 +413,7 @@ export default function App() {
                   users={workspace.users}
                   visibleUserIds={workspace.scope?.visibleUserIds || []}
                   tasks={workspace.tasks}
+                  attendance={workspace.attendance || []}
                   categories={workspace.categories}
                   companies={workspace.companies}
                   projects={workspace.projects}
@@ -420,6 +421,7 @@ export default function App() {
                   onEditTask={(task) => setTaskModalState({ isOpen: true, task, prefill: null })}
                   onOpenNewTask={(prefill) => setTaskModalState({ isOpen: true, task: null, prefill })}
                   onNavigateTasks={handleNavigateTasks}
+                  onNavigateAttendance={() => setActiveView('attendance')}
                 />
               )}
 
@@ -463,11 +465,29 @@ export default function App() {
                   users={workspace.users}
                   initialAttendance={workspace.attendance || []}
                   onToast={showToast}
+                  onRecordSaved={(saved) =>
+                    setWorkspace((prev) => ({
+                      ...prev,
+                      attendance: [
+                        saved,
+                        ...(prev.attendance || []).filter(
+                          (a) => !(a.userId === saved.userId && a.date === saved.date)
+                        ),
+                      ],
+                    }))
+                  }
+                  onRecordDeleted={(recId) =>
+                    setWorkspace((prev) => ({
+                      ...prev,
+                      attendance: (prev.attendance || []).filter((a) => a.id !== recId),
+                    }))
+                  }
                 />
               )}
 
               {activeView === 'history' && (
                 <HistoryView
+                  currentUser={currentUser}
                   users={workspace.users}
                   tasks={workspace.tasks}
                   history={workspace.history}

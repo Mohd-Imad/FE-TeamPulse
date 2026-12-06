@@ -38,7 +38,7 @@ function NavItem({ active, onClick, children, trailing }) {
       onClick={onClick}
       className={`group relative w-full flex items-center justify-between gap-2 h-9 rounded-xl px-2.5 text-[13px] transition-all cursor-pointer ${
         active
-          ? 'bg-[#2a3693]/10 dark:bg-[#5865c4]/20 text-[#1e2a78] dark:text-[#f1f2fb] font-bold shadow-2xs ring-1 ring-[#2a3693]/20 dark:ring-[#5865c4]/30'
+          ? 'theme-hero-gradient text-white font-semibold shadow-sm'
           : 'text-[var(--muted)] font-medium hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
       }`}
     >
@@ -65,7 +65,7 @@ export default function Sidebar({
   const overdueCount = tasks.filter((t) => isOverdue(t)).length;
 
   const content = (
-    <div className="flex h-full flex-col bg-[var(--surface)]/95 backdrop-blur-md border-r border-[var(--line)] w-64 select-none">
+    <div className="flex h-full flex-col bg-gradient-to-b from-[#edf1fd]/95 via-white/95 to-[#f9eaf0]/95 dark:bg-none dark:bg-[#232a3f]/95 border-r border-[var(--line)] w-64 select-none">
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {/* Mobile header */}
         <div className="flex items-center justify-between gap-2 px-1.5 lg:hidden">
@@ -94,10 +94,11 @@ export default function Sidebar({
             </p>
             {section.items.map((item) => {
               const Icon = item.icon;
+              const isActive = activeView === item.id;
               return (
                 <NavItem
                   key={item.id}
-                  active={activeView === item.id}
+                  active={isActive}
                   onClick={() => {
                     onSelectView(item.id);
                     onCloseMobile?.();
@@ -107,13 +108,19 @@ export default function Sidebar({
                       <span className="flex items-center gap-1">
                         {overdueCount > 0 && (
                           <span
-                            className="rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 px-1.5 py-px text-[10px] font-bold tabular-nums"
+                            className="rounded-full bg-rose-500 text-white px-1.5 py-px text-[10px] font-bold tabular-nums"
                             title={`${overdueCount} overdue`}
                           >
                             {overdueCount}
                           </span>
                         )}
-                        <span className="rounded-full bg-[var(--surface-2)] border border-[var(--line)] px-1.5 py-px text-[10px] font-semibold text-[var(--ink)] tabular-nums">
+                        <span
+                          className={`rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : 'bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)]'
+                          }`}
+                        >
                           {openTasks}
                         </span>
                       </span>
@@ -137,7 +144,7 @@ export default function Sidebar({
             {selectedCompanyFilter && (
               <button
                 onClick={() => onQuickCompanyFilter('')}
-                className="text-[11px] font-semibold text-[#2a3693] dark:text-[#b3b9dc] hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
               >
                 Clear
               </button>
@@ -148,15 +155,24 @@ export default function Sidebar({
           ) : (
             companies.map((comp) => {
               const count = tasks.filter((t) => t.companyId === comp.id && t.status !== 'done').length;
+              const isCompActive = selectedCompanyFilter === comp.id && activeView === 'tasks';
               return (
                 <NavItem
                   key={comp.id}
-                  active={selectedCompanyFilter === comp.id && activeView === 'tasks'}
+                  active={isCompActive}
                   onClick={() => {
                     onQuickCompanyFilter(comp.id);
                     onCloseMobile?.();
                   }}
-                  trailing={<span className="text-[11px] font-medium text-slate-400 tabular-nums">{count}</span>}
+                  trailing={
+                    <span
+                      className={`text-[11px] font-semibold tabular-nums ${
+                        isCompActive ? 'text-white/90' : 'text-[var(--muted)]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  }
                 >
                   <span
                     className="h-5 w-5 rounded-md shrink-0 flex items-center justify-center text-[10px] font-bold text-white shadow-2xs"

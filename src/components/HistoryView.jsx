@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { History, Search, Clock, Calendar, RotateCcw, FolderKanban, User, Tags, Building2 } from 'lucide-react';
 import { Breadcrumb } from './PageHeader';
-import { HISTORY_ACTION_META, ROLE_META, buildGlobalHistoryList } from '../utils/constants';
+import { HISTORY_ACTION_META, ROLE_META, buildGlobalHistoryList, getScopedTeamUsers } from '../utils/constants';
 import { formatDateTime, formatTimeOnly, formatHistoryDateHeading, getIsoDateKey } from '../utils/date';
 import SelectDropdown from './SelectDropdown';
 import DatePicker from './DatePicker';
@@ -17,6 +17,7 @@ const ACTION_FILTERS = [
 ];
 
 export default function HistoryView({
+  currentUser,
   users = [],
   tasks,
   history,
@@ -87,9 +88,14 @@ export default function HistoryView({
 
   const hasFilters = Boolean(actionFilter !== 'all' || search || categoryId || companyId || actorId || dateFilter);
 
+  const scopedActors = useMemo(
+    () => getScopedTeamUsers(users, currentUser),
+    [users, currentUser]
+  );
+
   const actorOptions = [
     { value: '', label: 'All Actors (Team)' },
-    ...users.map((u) => ({
+    ...scopedActors.map((u) => ({
       value: u.id,
       label: u.name,
       badge: ROLE_META[u.role]?.label || u.role,

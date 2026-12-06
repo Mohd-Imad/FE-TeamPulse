@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -6,15 +6,16 @@ import {
   Flame,
   ArrowRight,
   CalendarCheck,
+  CalendarCheck2,
   Building2,
   Tags,
   Plus,
   Circle,
   PlayCircle,
   FolderKanban,
+  Timer,
   Users,
 } from 'lucide-react';
-import { Breadcrumb } from './PageHeader';
 import { PriorityIcon } from './JiraIcons';
 import {
   getTodayStr,
@@ -24,13 +25,28 @@ import {
   isAssignedToday,
   getRelativeDateLabel,
 } from '../utils/date';
-import { PRIORITY_META, ROLE_META, getInitials } from '../utils/constants';
+import {
+  ATTENDANCE_CODES,
+  ATTENDANCE_META,
+  PRIORITY_META,
+  ROLE_META,
+  getInitials,
+} from '../utils/constants';
+import {
+  REQUIRED_SHIFT_MINUTES,
+  formatClockTime,
+  formatDurationMinutes,
+  formatElapsedSeconds,
+  getScopedAttendanceMembers,
+  summarizeAttendanceMonth,
+} from '../utils/attendance';
 
 export default function DashboardView({
   currentUser,
   users = [],
   visibleUserIds = [],
   tasks,
+  attendance = [],
   categories,
   companies,
   projects = [],
@@ -38,6 +54,7 @@ export default function DashboardView({
   onEditTask,
   onOpenNewTask,
   onNavigateTasks,
+  onNavigateAttendance,
 }) {
   const todayStr = getTodayStr();
   const total = tasks.length;
@@ -108,42 +125,124 @@ export default function DashboardView({
   const strokeDashoffset = circumference - (completionRate / 100) * circumference;
   const roleMeta = ROLE_META[currentUser?.role] || ROLE_META.video_editor;
 
+  // Attendance Overview calculations (scoped identically to AttendanceView)
+  const canManageAttendance = currentUser?.role === 'admin' || currentUser?.role === 'team_leader';
+  const currentMonthPrefix = todayStr.slice(0, 7);
+  const attendanceMembers = useMemo(
+    () => getScopedAttendanceMembers(users, currentUser),
+    [users, currentUser]
+  );
+  const attendanceAllowedIds = useMemo(
+    () => new Set(attendanceMembers.map((m) => m.id)),
+    [attendanceMembers]
+  );
+
+  const todayAttendanceMap = useMemo(() => {
+    const map = new Map();
+    attendance.forEach((rec) => {
+      if (rec.date === todayStr && attendanceAllowedIds.has(rec.userId)) {
+        map.set(rec.userId, rec);
+      }
+    });
+    return map;
+  }, [attendance, todayStr, attendanceAllowedIds]);
+
+  const todaySelfAttendance = todayAttendanceMap.get(currentUser?.id) || null;
+  const isPunchedIn = Boolean(todaySelfAttendance?.punchIn && !todaySelfAttendance?.punchOut);
+  const isShiftDone = Boolean(todaySelfAttendance?.punchIn && todaySelfAttendance?.punchOut);
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isPunchedIn) return undefined;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [isPunchedIn]);
+
+  const selfWorkedMinutes = isPunchedIn
+    ? Math.max(0, Math.floor((nowMs - new Date(todaySelfAttendance.punchIn).getTime()) / 60000))
+    : Number(todaySelfAttendance?.workedMinutes || 0);
+  const shiftProgressPct = Math.min(100, Math.round((selfWorkedMinutes / REQUIRED_SHIFT_MINUTES) * 100));
+
+  const selfMonthSummary = useMemo(
+    () =>
+      summarizeAttendanceMonth(
+        attendance,
+        currentMonthPrefix,
+        currentUser?.id ? new Set([currentUser.id]) : null,
+        todayStr,
+        nowMs
+      ),
+    [attendance, currentMonthPrefix, currentUser?.id, todayStr, nowMs]
+  );
+
+  const teamMonthSummary = useMemo(
+    () =>
+      summarizeAttendanceMonth(attendance, currentMonthPrefix, attendanceAllowedIds, todayStr, nowMs),
+    [attendance, currentMonthPrefix, attendanceAllowedIds, todayStr, nowMs]
+  );
+
+  const todayTeamCounts = useMemo(() => {
+    const counts = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, OT: 0, MISSED: 0, unmarked: 0 };
+    attendanceMembers.forEach((m) => {
+      const rec = todayAttendanceMap.get(m.id);
+      if (!rec) counts.unmarked += 1;
+      else if (counts[rec.code] !== undefined) counts[rec.code] += 1;
+    });
+    return counts;
+  }, [attendanceMembers, todayAttendanceMap]);
+
+  const recentSelfLogs = useMemo(
+    () =>
+      attendance
+        .filter((rec) => rec.userId === currentUser?.id)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .slice(0, 3),
+    [attendance, currentUser?.id]
+  );
+
   return (
     <div className="space-y-6 animate-fade-up">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <Breadcrumb crumbs={['Summary']} />
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
-              Welcome, {currentUser?.name?.split(' ')[0] || 'Team'}
-            </h1>
-            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${roleMeta.badge}`}>
-              {roleMeta.label}
-            </span>
+      {/* Gradient Hero Welcome Banner */}
+      <div className="rounded-2xl theme-hero-gradient text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
+        <div className="pointer-events-none absolute top-0 right-0 w-48 h-full theme-stripe-pattern opacity-70" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white/75 mb-1">
+              <span>FE TeamPulse</span>
+              <span>/</span>
+              <span className="text-[#ffdb2e]">Overview</span>
+            </div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="font-display text-2xl font-extrabold text-white tracking-tight leading-tight">
+                Welcome, {currentUser?.name?.split(' ')[0] || 'Team'}
+              </h1>
+              <span className="rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                {roleMeta.label}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-white/80 mt-1">
+              {currentUser?.role === 'admin'
+                ? 'Organization-wide Company, POC & Project execution across all team members.'
+                : currentUser?.role === 'team_leader'
+                ? `${currentUser?.teamName ? `${currentUser.teamName} team` : 'Your team'} — tracking ${teamStats.length} member${teamStats.length === 1 ? '' : 's'} across Companies & POCs.`
+                : 'Your assigned Company & POC video deliverables, priorities, and deadlines.'}
+            </p>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {currentUser?.role === 'admin'
-              ? 'Organization-wide Company, POC & Project execution across all team members.'
-              : currentUser?.role === 'team_leader'
-              ? `${currentUser?.teamName ? `${currentUser.teamName} team` : 'Your team'} — tracking ${teamStats.length} member${teamStats.length === 1 ? '' : 's'} across Companies & POCs.`
-              : 'Your assigned Company & POC video deliverables, priorities, and deadlines.'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => onNavigateTasks({ tab: 'today' })}
-            className="ui-btn-secondary"
-          >
-            View Today ({dueTodayTasks.filter((t) => t.status !== 'done').length})
-          </button>
-          <button
-            onClick={() => onOpenNewTask({ assignedDate: todayStr, dueDate: todayStr })}
-            className="ui-btn-primary"
-          >
-            <Plus className="h-4 w-4" />
-            Quick Add Today
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => onNavigateTasks({ tab: 'today' })}
+              className="inline-flex items-center justify-center h-9 rounded-xl px-4 text-xs font-semibold bg-white/12 hover:bg-white/20 border border-white/25 text-white transition-all cursor-pointer"
+            >
+              View Today ({dueTodayTasks.filter((t) => t.status !== 'done').length})
+            </button>
+            <button
+              onClick={() => onOpenNewTask({ assignedDate: todayStr, dueDate: todayStr })}
+              className="inline-flex items-center justify-center gap-1.5 h-9 rounded-xl px-4 text-xs font-bold bg-white text-[#18215e] hover:bg-white/90 shadow-sm transition-all cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Quick Add Today
+            </button>
+          </div>
         </div>
       </div>
 
@@ -275,6 +374,232 @@ export default function DashboardView({
             Review overdue <ArrowRight className="h-3 w-3" />
           </p>
         </button>
+      </div>
+
+      {/* Attendance Overview Sections */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        {/* My Shift Today & Monthly Summary */}
+        <div className="ui-card p-4 flex flex-col justify-between space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  isPunchedIn
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                    : isShiftDone
+                    ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300'
+                }`}
+              >
+                <Timer className={`h-4 w-4 ${isPunchedIn ? 'animate-pulse' : ''}`} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                  My Shift Today
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Target: 8h 30m · {shiftProgressPct}%
+                </p>
+              </div>
+            </div>
+            {isPunchedIn ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
+                Active
+              </span>
+            ) : todaySelfAttendance?.code ? (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                  ATTENDANCE_META[todaySelfAttendance.code]?.badge || ''
+                }`}
+              >
+                {todaySelfAttendance.code}
+              </span>
+            ) : (
+              <span className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                Not In
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-2.5 py-1.5">
+              <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">Login</span>
+              <span className="font-display text-xs font-bold text-slate-900 dark:text-white tabular-nums block">
+                {formatClockTime(todaySelfAttendance?.punchIn)}
+              </span>
+            </div>
+            <div className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-2.5 py-1.5">
+              <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">Logout</span>
+              <span className="font-display text-xs font-bold text-slate-900 dark:text-white tabular-nums block">
+                {formatClockTime(todaySelfAttendance?.punchOut)}
+              </span>
+            </div>
+            <div className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-2.5 py-1.5">
+              <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                {isPunchedIn ? 'Elapsed' : 'Worked'}
+              </span>
+              <span className="font-display text-xs font-bold text-indigo-600 dark:text-indigo-400 tabular-nums block">
+                {isPunchedIn
+                  ? formatElapsedSeconds(todaySelfAttendance.punchIn, nowMs)
+                  : selfWorkedMinutes > 0
+                  ? formatDurationMinutes(selfWorkedMinutes)
+                  : '—'}
+              </span>
+            </div>
+          </div>
+
+          <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                shiftProgressPct >= 100 ? 'bg-emerald-500' : 'theme-hero-gradient'
+              }`}
+              style={{ width: `${Math.max(todaySelfAttendance?.punchIn ? 4 : 0, shiftProgressPct)}%` }}
+            />
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="tabular-nums">
+              <strong className="text-slate-800 dark:text-slate-200">{selfMonthSummary.P + selfMonthSummary.WFH}</strong> Work ·{' '}
+              <strong className="text-slate-800 dark:text-slate-200">{selfMonthSummary.CL + selfMonthSummary.SL}</strong> Leave ·{' '}
+              <strong className="text-orange-600 dark:text-orange-400">{selfMonthSummary.MISSED}</strong> Missed
+            </span>
+            {onNavigateAttendance && (
+              <button
+                type="button"
+                onClick={onNavigateAttendance}
+                className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                Shift Clock <ArrowRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Team Attendance Snapshot (Admin / Team Leader) or Compact Monthly Attendance */}
+        <div className="xl:col-span-2 ui-card p-4 flex flex-col justify-between space-y-2.5">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <CalendarCheck2 className="h-4 w-4 text-indigo-500 shrink-0" />
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                  {canManageAttendance ? 'Team Attendance Today' : 'My Monthly Attendance'}
+                </h2>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  {canManageAttendance
+                    ? `${attendanceMembers.length - todayTeamCounts.unmarked}/${attendanceMembers.length} logged today · ${formatDurationMinutes(teamMonthSummary.workedMinutes)} (${currentMonthPrefix})`
+                    : `${currentMonthPrefix} · ${formatDurationMinutes(selfMonthSummary.workedMinutes)} worked · ${selfMonthSummary.otHours}h OT`}
+                </span>
+              </div>
+            </div>
+            {onNavigateAttendance && (
+              <button
+                type="button"
+                onClick={onNavigateAttendance}
+                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                {canManageAttendance ? 'Manage' : 'Open'} <ArrowRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {ATTENDANCE_CODES.map((code) => {
+              const meta = ATTENDANCE_META[code];
+              const count = canManageAttendance ? todayTeamCounts[code] : selfMonthSummary[code];
+              return (
+                <span
+                  key={code}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${meta.badge}`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                  {code}: {count}
+                </span>
+              );
+            })}
+            {canManageAttendance && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                Unmarked: {todayTeamCounts.unmarked}
+              </span>
+            )}
+          </div>
+
+          {canManageAttendance ? (
+            attendanceMembers.length === 0 ? (
+              <p className="text-xs text-slate-400 py-3 text-center">No team members in scope.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-36 overflow-y-auto pr-1">
+                {attendanceMembers.map((member) => {
+                  const rec = todayAttendanceMap.get(member.id);
+                  const meta = rec ? ATTENDANCE_META[rec.code] : null;
+                  const activeNow = Boolean(rec?.punchIn && !rec?.punchOut);
+                  const liveMins = activeNow
+                    ? Math.max(0, Math.floor((nowMs - new Date(rec.punchIn).getTime()) / 60000))
+                    : Number(rec?.workedMinutes || 0);
+                  return (
+                    <div key={member.id} className="py-1.5 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-6 w-6 rounded-full text-white text-[9px] font-bold flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: member.avatarColor || '#2a3693' }}
+                        >
+                          {getInitials(member.name)}
+                        </span>
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">{member.name}</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                          {rec?.punchIn
+                            ? `· In ${formatClockTime(rec.punchIn)}${activeNow ? ' (Active)' : ` – ${formatClockTime(rec.punchOut)}`}${
+                                liveMins > 0 ? ` · ${formatDurationMinutes(liveMins)}` : ''
+                              }`
+                            : rec
+                            ? `· ${rec.notes || meta?.label || 'Logged'}`
+                            : '· Not punched in'}
+                        </span>
+                      </div>
+                      {meta ? (
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${meta.badge}`}>
+                          {rec.code}
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-400 shrink-0">
+                          Unmarked
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : recentSelfLogs.length === 0 ? (
+            <p className="text-xs text-slate-400 py-3 text-center">No attendance entries logged this month yet.</p>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {recentSelfLogs.map((rec) => {
+                const meta = ATTENDANCE_META[rec.code];
+                const activeNow = Boolean(rec.punchIn && !rec.punchOut && rec.date === todayStr);
+                return (
+                  <div key={rec.id} className="py-1.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">{rec.date}</span>
+                      {meta && (
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.badge}`}>
+                          {rec.code} · {meta.label}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                      {rec.punchIn
+                        ? `${formatClockTime(rec.punchIn)} – ${
+                            activeNow ? 'Active' : formatClockTime(rec.punchOut)
+                          }${rec.workedMinutes > 0 ? ` (${formatDurationMinutes(rec.workedMinutes)})` : ''}`
+                        : rec.notes || 'Manual / Leave log'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Main Analytics + Focus Grid */}
@@ -433,7 +758,7 @@ export default function DashboardView({
                     />
                     <div
                       title={`${day.dueCount} due on ${day.shortDate}`}
-                      className="w-2.5 rounded-t-md bg-indigo-600 dark:bg-indigo-500 transition-all duration-300"
+                      className="w-2.5 rounded-t-md bg-gradient-to-t from-[#243391] to-[#b8233e] dark:from-[#5d6de0] dark:to-[#e3405c] transition-all duration-300"
                       style={{ height: `${Math.max(day.dueCount > 0 ? 12 : 4, openHeight)}%` }}
                     />
                   </div>
@@ -459,7 +784,7 @@ export default function DashboardView({
               <span className="h-2.5 w-2.5 rounded-xs bg-sky-400/80" /> Assigned
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-indigo-600" /> Due Date
+              <span className="h-2.5 w-2.5 rounded-xs bg-gradient-to-tr from-[#243391] to-[#e3405c]" /> Due Date
             </span>
             <span className="font-medium text-slate-700 dark:text-slate-300">
               {tasks.filter((t) => t.status !== 'done').length} open total

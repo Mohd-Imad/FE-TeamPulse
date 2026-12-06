@@ -23,12 +23,18 @@ import {
 import { api } from '../api/client';
 import { ATTENDANCE_CODES, ATTENDANCE_META, ROLE_META } from '../utils/constants';
 import { getTodayStr, toDateInputStr } from '../utils/date';
+import {
+  REQUIRED_SHIFT_MINUTES,
+  formatClockTime,
+  formatDurationMinutes,
+  formatElapsedSeconds,
+  getScopedAttendanceMembers,
+  summarizeAttendanceMonth,
+} from '../utils/attendance';
 import PageHeader from './PageHeader';
 import DatePicker from './DatePicker';
 import SelectDropdown from './SelectDropdown';
 import { Avatar } from './JiraIcons';
-
-const REQUIRED_SHIFT_MINUTES = 510; // 8 hours 30 minutes (8h 30m)
 
 function getDaysInMonth(monthStr) {
   const [y, m] = monthStr.split('-').map(Number);
@@ -60,30 +66,6 @@ function formatMonthLabel(monthStr) {
   return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
-function formatClockTime(iso) {
-  if (!iso) return '—';
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return '—';
-  return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-}
-
-function formatDurationMinutes(mins) {
-  const total = Math.max(0, Math.round(Number(mins || 0)));
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return `${m}m`;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-}
-
-function formatElapsedSeconds(startIso, nowMs) {
-  if (!startIso) return '00h 00m 00s';
-  const diffSec = Math.max(0, Math.floor((nowMs - new Date(startIso).getTime()) / 1000));
-  const h = Math.floor(diffSec / 3600);
-  const m = Math.floor((diffSec % 3600) / 60);
-  const s = diffSec % 60;
-  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
-}
-
 function toTimeInputValue(iso) {
   if (!iso) return '';
   const dt = new Date(iso);
@@ -104,6 +86,8 @@ export default function AttendanceView({
   users = [],
   initialAttendance = [],
   onToast,
+  onRecordSaved,
+  onRecordDeleted,
 }) {
   const todayStr = getTodayStr();
   const currentMonthStr = todayStr.slice(0, 7);
@@ -183,19 +167,8 @@ export default function AttendanceView({
     };
   }, [activeMonth, onToast]);
 
-  const myTeam = String(currentUser?.teamName || '').trim().toLowerCase();
   const scopedMembers = useMemo(() => {
-    const active = users.filter((u) => u.isActive !== false);
-    const base =
-      currentUser?.role === 'admin'
-        ? active
-        : currentUser?.role === 'team_leader'
-        ? active.filter(
-            (u) =>
-              u.id === currentUser?.id ||
-              (myTeam && u.role !== 'admin' && String(u.teamName || '').trim().toLowerCase() === myTeam)
-          )
-        : active.filter((u) => u.id === currentUser?.id);
+    const base = getScopedAttendanceMembers(users, currentUser);
     const q = search.trim().toLowerCase();
     if (!q) return base;
     return base.filter(
@@ -204,7 +177,7 @@ export default function AttendanceView({
         (u.username || '').toLowerCase().includes(q) ||
         (u.teamName || '').toLowerCase().includes(q)
     );
-  }, [users, currentUser, myTeam, search]);
+  }, [users, currentUser, search]);
 
   const recordMap = useMemo(() => {
     const map = new Map();
@@ -216,21 +189,10 @@ export default function AttendanceView({
 
   const monthDays = useMemo(() => getDaysInMonth(selectedMonth), [selectedMonth]);
 
-  const monthSummary = useMemo(() => {
-    const counts = { P: 0, WFH: 0, HD: 0, CL: 0, SL: 0, OT: 0, MISSED: 0, otHours: 0, workedMinutes: 0 };
-    records.forEach((rec) => {
-      if (!rec.date?.startsWith(activeMonth)) return;
-      if (counts[rec.code] !== undefined) counts[rec.code] += 1;
-      counts.otHours += Number(rec.otHours || 0);
-      if (rec.punchIn && !rec.punchOut && rec.date === todayStr) {
-        counts.workedMinutes += Math.max(0, Math.round((nowMs - new Date(rec.punchIn).getTime()) / 60000));
-      } else {
-        counts.workedMinutes += Number(rec.workedMinutes || 0);
-      }
-    });
-    counts.otHours = Math.round(counts.otHours * 100) / 100;
-    return counts;
-  }, [records, activeMonth, nowMs, todayStr]);
+  const monthSummary = useMemo(
+    () => summarizeAttendanceMonth(records, activeMonth, null, todayStr, nowMs),
+    [records, activeMonth, nowMs, todayStr]
+  );
 
   function syncSavedRecord(saved) {
     if (!saved) return;
@@ -243,6 +205,7 @@ export default function AttendanceView({
         return [saved, ...filtered];
       });
     }
+    onRecordSaved?.(saved);
   }
 
   function syncDeletedRecord(recId, userId, date) {
@@ -250,6 +213,7 @@ export default function AttendanceView({
       setTodaySelfRecord(null);
     }
     setRecords((prev) => prev.filter((r) => r.id !== recId));
+    onRecordDeleted?.(recId);
   }
 
   async function handlePunchIn() {
@@ -544,7 +508,7 @@ export default function AttendanceView({
         />
 
         {/* Live Self Punch In / Punch Out Clock */}
-        <div className="ui-card p-5 bg-gradient-to-r from-white via-white to-indigo-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/25">
+        <div className="ui-card p-5 bg-gradient-to-r from-[var(--surface)] via-[var(--surface)] to-[#7f192b]/[0.06] dark:to-[#7f192b]/[0.20]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">
               <div
