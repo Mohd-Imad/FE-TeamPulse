@@ -204,7 +204,7 @@ export default function DashboardView({
     <div className="space-y-6 animate-fade-up">
       {/* Gradient Hero Welcome Banner */}
       <div className="rounded-2xl theme-hero-gradient text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
-        <div className="pointer-events-none absolute top-0 right-0 w-48 h-full theme-stripe-pattern opacity-70" />
+        <div className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#b8233e]/25 blur-3xl" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white/75 mb-1">

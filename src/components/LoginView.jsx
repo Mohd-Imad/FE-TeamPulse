@@ -80,7 +80,7 @@ export default function LoginView({ onLoginSuccess, darkMode, onToggleDarkMode }
     <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg)] text-[var(--ink)]">
       {/* Left Hero Panel (Landing Showcase) */}
       <aside className="hidden lg:flex flex-col justify-between relative overflow-hidden theme-hero-gradient text-white p-12 xl:p-14">
-        <div className="pointer-events-none absolute top-0 left-0 w-56 h-56 theme-stripe-pattern opacity-90" />
+        <div className="pointer-events-none absolute top-0 left-0 w-72 h-72 theme-stripe-pattern opacity-70 [mask-image:radial-gradient(circle_at_top_left,black_20%,transparent_72%)]" />
         <div className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#3a47ad]/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -right-16 h-80 w-80 rounded-full bg-[#8f1c2e]/35 blur-3xl" />
 
